@@ -25,10 +25,12 @@ class Prefs(BaseModel):
     hour: int = Field(ge=reminders.QUIET_UNTIL, le=reminders.QUIET_FROM - 1)
     classes: bool
     replies: bool
+    groups: bool | None = None  # left as it is when not sent
 
 
-def _view(p) -> dict:
-    return {"daily": p.daily, "hour": p.hour, "classes": p.classes, "replies": p.replies}
+def _view(db: Session, p) -> dict:
+    return {"daily": p.daily, "hour": p.hour, "classes": p.classes, "replies": p.replies,
+            "groups": reminders.groups_on(db, p.user_id)}
 
 
 @router.get("/bot/outbox", dependencies=[Depends(bot_auth)])
@@ -54,13 +56,14 @@ def switch(chat_id: str, on: bool, db: Session = Depends(get_db)):
     p = reminders.prefs(db, user.id)
     p.daily = p.classes = p.replies = on
     db.add(p)
+    reminders.set_groups(db, user.id, on)
     db.commit()
-    return _view(p)
+    return _view(db, p)
 
 
 @router.get("/me/reminders")
 def mine(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    return {"linked": bool(user.bale_chat_id), **_view(reminders.prefs(db, user.id))}
+    return {"linked": bool(user.bale_chat_id), **_view(db, reminders.prefs(db, user.id))}
 
 
 @router.put("/me/reminders")
@@ -68,8 +71,10 @@ def save(body: Prefs, db: Session = Depends(get_db), user: User = Depends(curren
     p = reminders.prefs(db, user.id)
     p.daily, p.hour, p.classes, p.replies = body.daily, body.hour, body.classes, body.replies
     db.add(p)
+    if body.groups is not None:
+        reminders.set_groups(db, user.id, body.groups)
     db.commit()
-    return _view(p)
+    return _view(db, p)
 
 
 @router.delete("/me/bale")

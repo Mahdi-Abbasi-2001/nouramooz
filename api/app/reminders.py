@@ -1,5 +1,5 @@
 """Which Bale messages are due right now. The bot sends them and reports back what got through."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,10 +15,14 @@ from .models import (
     ClassRoom,
     Enrollment,
     ExamAttempt,
+    GroupMember,
+    GroupMessage,
+    GroupSummaryOff,
     Post,
     ReminderPref,
     ReviewCard,
     SentNotice,
+    StudyGroup,
     User,
 )
 
@@ -30,6 +34,18 @@ FRESH = timedelta(days=2)  # older news isn't news; stops a flood when someone f
 def prefs(db: Session, user_id: int) -> ReminderPref:
     return db.get(ReminderPref, user_id) or ReminderPref(user_id=user_id, daily=True, hour=18,
                                                          classes=True, replies=True)
+
+
+def groups_on(db: Session, user_id: int) -> bool:
+    return db.get(GroupSummaryOff, user_id) is None
+
+
+def set_groups(db: Session, user_id: int, on: bool) -> None:
+    row = db.get(GroupSummaryOff, user_id)
+    if on and row:
+        db.delete(row)
+    elif not on and not row:
+        db.add(GroupSummaryOff(user_id=user_id))
 
 
 def _short(text: str, limit: int = 300) -> str:
@@ -97,6 +113,23 @@ def _replies(db: Session, user: User, now: datetime, web: str) -> list[tuple[str
             for a in answers if services.aware(a.created_at) >= now - FRESH]
 
 
+def _group_summary(db: Session, user: User, local: datetime, hour: int, web: str) -> str | None:
+    """Others' messages in the 24 hours up to today's reminder hour. Later ones wait for tomorrow."""
+    until = local.replace(hour=hour, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    lines = []
+    rows = db.execute(select(GroupMember, StudyGroup).join(StudyGroup, StudyGroup.id == GroupMember.group_id)
+                      .where(GroupMember.user_id == user.id).order_by(StudyGroup.id)).all()
+    for member, group in rows:
+        since = max(until - timedelta(days=1), services.aware(member.joined_at))
+        times = db.scalars(select(GroupMessage.created_at).where(
+            GroupMessage.group_id == group.id, GroupMessage.user_id != user.id,
+            GroupMessage.hidden.is_(False)))
+        count = sum(since < services.aware(t) <= until for t in times)
+        if count:
+            lines.append(f"• {group.name}: {fa(count)} پیام تازه")
+    return "👥 گروه‌های مطالعه\n" + "\n".join(lines) + f"\n{web}/groups" if lines else None
+
+
 def pending(db: Session, now: datetime) -> list[dict]:
     local = now.astimezone(TEHRAN)
     if not QUIET_UNTIL <= local.hour < QUIET_FROM:
@@ -112,6 +145,9 @@ def pending(db: Session, now: datetime) -> list[dict]:
             notices += _replies(db, user, now, web)
         if p.daily and local.hour >= p.hour and (text := _daily(db, user, now)):
             notices.append((f"daily:{local.date().isoformat()}", text))
+        if (local.hour >= p.hour and groups_on(db, user.id)
+                and (text := _group_summary(db, user, local, p.hour, web))):
+            notices.append((f"groups:{local.date().isoformat()}", text))
         if not notices:
             continue
         sent = set(db.scalars(select(SentNotice.key).where(SentNotice.user_id == user.id)))

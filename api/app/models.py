@@ -357,6 +357,12 @@ class ReminderPref(Base):
     replies: Mapped[bool] = mapped_column(Boolean, default=True)  # answers to my questions
 
 
+class GroupSummaryOff(Base):
+    """Students who turned the daily study-group summary off (a row means off)."""
+    __tablename__ = "group_summary_off"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
+
+
 class SentNotice(Base):
     """What has already been sent, so nobody gets the same message twice."""
     __tablename__ = "sent_notice"

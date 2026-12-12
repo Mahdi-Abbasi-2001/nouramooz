@@ -6596,6 +6596,17 @@
      "replies": {
       "type": "boolean",
       "title": "Replies"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
      }
     },
     "type": "object",

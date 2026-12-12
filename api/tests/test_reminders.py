@@ -84,3 +84,29 @@ def test_daily_reminder_only_after_the_chosen_hour(client, admin, student, fresh
     client.post(f"/courses/{cid}/enroll", headers=student, json={"exam_date": soon})
     assert pending(10) == []
     assert pending(19)[0]["key"].startswith("daily:")
+
+
+def test_group_messages_come_as_one_daily_summary(client, admin, fresh_db):
+    cid = approved_course(client, admin)
+    a, b = login(client, "09128000000"), login(client, "09128000001")
+    client.patch("/me", headers=a, json={"nickname": "آرش"})
+    client.patch("/me", headers=b, json={"nickname": "بهار"})
+    gid = client.post("/groups", headers=a, json={"course_id": cid, "name": "گروه ما"}).json()["id"]
+    client.post(f"/groups/{gid}/join", headers=b)
+    link(client, a, "c1")
+    client.post(f"/groups/{gid}/messages", headers=a, json={"text": "پیام خودم"})
+    assert pending(19) == []  # your own messages aren't news
+    for text in ("متن محرمانه", "دومی"):
+        client.post(f"/groups/{gid}/messages", headers=b, json={"text": text})
+    assert pending(9) == []  # before the chosen hour
+    [note] = pending(19)
+    assert note["key"].startswith("groups:") and "گروه ما: ۲ پیام" in note["text"]
+    assert "محرمانه" not in note["text"]
+    client.post("/bot/outbox/sent", headers=BOT, json=[{"chat_id": "c1", "key": note["key"]}])
+    assert pending(20) == []
+
+    client.post("/bot/reminders", headers=BOT, params={"chat_id": "c1", "on": False})
+    assert client.get("/me/reminders", headers=a).json()["groups"] is False
+    body = {"daily": True, "hour": 18, "classes": True, "replies": True}
+    assert client.put("/me/reminders", headers=a, json=body).json()["groups"] is False
+    assert client.put("/me/reminders", headers=a, json={**body, "groups": True}).json()["groups"] is True

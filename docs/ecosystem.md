@@ -9,7 +9,7 @@ learns, practises, asks and gets help.
 - Learn: topic pages with AI-drafted lessons (admin publishes), a course tutor.
 - Connect: questions and answers per topic, study groups, shared text notes, reporting and moderation.
 - Teach: classes, assignments, announcements, unanswered student questions.
-- Remind: Bale messages for reviews, exams, assignments, announcements and answers.
+- Remind: Bale messages for reviews, exams, assignments, announcements, answers and a daily study-group summary.
 
 ## Rules that must hold
 - The tutor never says where questions come from or which files exist (`api/app/tutor.py`, tested).
