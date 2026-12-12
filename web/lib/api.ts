@@ -5,7 +5,7 @@ export function getToken(): string {
   return typeof window === "undefined" ? "" : localStorage.getItem("token") || "";
 }
 export function setToken(t: string) { localStorage.setItem("token", t); }
-export function logout(expired = false) { localStorage.removeItem("token"); location.href = expired ? "/?expired=1" : "/"; }
+export function logout(expired = false) { localStorage.removeItem("token"); location.href = expired ? "/login?expired=1" : "/"; }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
   const token = getToken();

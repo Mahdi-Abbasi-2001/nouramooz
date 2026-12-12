@@ -89,3 +89,8 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .plan-item { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .plan-item summary { cursor: pointer; }
 .plan-item details p { margin: 4px 0 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; padding-block: 28px; }
+@media (min-width: 880px) { .hero { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); padding-block: 56px; } }
+.hero h1 { font-size: clamp(34px, 5vw, 52px); }
+.section { padding-block-start: 36px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }

@@ -2,7 +2,7 @@
 
 Verify endpoint names and rate limits against Bale's docs before launch.
 Commands: /start CODE (link account), /review, /quick, /digest is automatic (daily reminder).
-Photos or PDFs sent to the bot are submitted as paper candidates for admin review.
+Files are not accepted: only admins add papers; others send a request on the website.
 """
 import asyncio
 import os
@@ -13,7 +13,6 @@ import httpx
 API = os.environ.get("API_URL", "http://localhost:8000")
 TOKEN = os.environ.get("BALE_BOT_TOKEN", "")
 BASE = f"{os.environ.get('BALE_API_BASE', 'https://tapi.bale.ai')}/bot{TOKEN}"
-FILE_BASE = f"{os.environ.get('BALE_API_BASE', 'https://tapi.bale.ai')}/file/bot{TOKEN}"
 SECRET = os.environ.get("BOT_SECRET", "dev-bot-secret")
 WEB = os.environ.get("WEB_BASE_URL", "http://localhost:3000")
 REMINDER_HOUR = int(os.environ.get("REMINDER_HOUR", "18"))
@@ -79,9 +78,9 @@ class Bot:
         elif text == "/quick":
             await self.start_quick(chat_id, headers)
         elif msg.get("photo") or msg.get("document"):
-            await self.handle_upload(chat_id, msg, headers)
+            await self.say(chat_id, f"فایل در ربات پذیرفته نمی‌شود. برای افزودن نمونه سوال، در {WEB}/tickets درخواست ثبت کنید.")
         else:
-            await self.say(chat_id, "/review مرور امروز\n/quick آزمون سریع ۵ سؤالی\nیا عکس یک نمونه سوال بفرستید.")
+            await self.say(chat_id, "/review مرور امروز\n/quick آزمون سریع ۵ سؤالی")
 
     async def next_review(self, chat_id, headers):
         r = (await self.http.get(f"{API}/review/queue", params={"limit": 1}, headers=headers)).json()
@@ -140,17 +139,6 @@ class Bot:
                 sessions.pop(str(chat_id), None)
                 await self.say(chat_id, f"نتیجه: {res['correct']} از {res['total']} ({res['score']}٪)\n"
                                         f"جزئیات و مرور: {WEB}")
-
-    async def handle_upload(self, chat_id, msg: dict, headers):
-        file_id = msg["photo"][-1]["file_id"] if msg.get("photo") else msg["document"]["file_id"]
-        info = await self.tg("getFile", file_id=file_id)
-        path = info["result"]["file_path"]
-        data = (await self.http.get(f"{FILE_BASE}/{path}")).content
-        ext = os.path.splitext(path)[1] or ".jpg"
-        r = await self.http.post(f"{API}/papers/submit", headers=headers,
-                                 files={"file": (f"upload{ext}", data)})
-        await self.say(chat_id, "ممنون! نمونه سوال برای بررسی ارسال شد. پس از تأیید به بانک سؤال اضافه می‌شود."
-                       if r.status_code == 200 else "این فایل پذیرفته نشد (PDF یا عکس بفرستید).")
 
     # ---------- loops ----------
     async def poll(self):

@@ -29,6 +29,11 @@ The model gets the student's state and a small set of tools, all scoped to that 
 | save_plan(items, reason_fa) | write | new `study_plan` table |
 
 Guardrails:
+- **Never discusses sources (required).** The coach does not answer questions about where questions come from,
+  which files or websites it has access to, or what it has parsed before. It gives one fixed reply in Persian
+  («درباره منبع سؤال‌ها و فایل‌ها نمی‌توانم توضیح بدهم.») and returns to studying. This is enforced by design, not only
+  by instruction: no tool returns papers, file names, paths, sources, page images or upload history, and none of
+  that is ever put in the model's context. Test this with adversarial prompts before release.
 - At most 6 tool calls and a fixed token budget per run; one run per student per day.
 - It only picks from approved questions; it never writes questions or answers.
 - Output is validated against a schema; anything invalid falls back to the Phase 1 plan.

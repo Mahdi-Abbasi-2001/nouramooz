@@ -9,7 +9,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
-from ..models import User
+from ..models import Teacher, User
 from ..schemas import OTPRequest, OTPVerify, TokenOut
 from ..security import create_token, normalize_phone
 
@@ -52,9 +52,10 @@ def verify(body: OTPVerify, db: Session = Depends(get_db)):
 
 
 @router.get("/me")
-def me(user: User = Depends(current_user)):
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return {"id": user.id, "phone": user.phone, "nickname": user.nickname,
-            "is_admin": user.is_admin, "bale_linked": bool(user.bale_chat_id)}
+            "is_admin": user.is_admin, "is_teacher": db.get(Teacher, user.id) is not None,
+            "bale_linked": bool(user.bale_chat_id)}
 
 
 @router.post("/bale-link-code")

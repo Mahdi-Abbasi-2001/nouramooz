@@ -24,7 +24,7 @@ export default function Bale() {
           </>}
           {msg && <span className="muted" role="status">{msg}</span>}
         </div>
-        <div className="card"><b>در ربات می‌توانی</b><span>مرور روزانه</span><span>آزمون سریع ۵ سؤالی</span><span>ارسال عکس نمونه سوال</span></div>
+        <div className="card"><b>در ربات می‌توانی</b><span>مرور روزانه</span><span>آزمون سریع ۵ سؤالی</span></div>
       </div>
     </main>
   );

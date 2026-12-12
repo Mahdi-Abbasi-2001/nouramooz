@@ -1,76 +1,47 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, getToken, setToken } from "@/lib/api";
-import { ErrorState, Loading, StateBlock, useLoad } from "@/components/ui";
-import { fa, utc } from "@/lib/format";
+import { getToken } from "@/lib/api";
 
-function Login({ expired }: { expired: boolean }) {
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+const FEATURES = [
+  ["بانک سؤال از امتحان‌های قبلی", "سؤال‌های ترم‌های گذشته، مرتب و قابل جست‌وجو، با کلید پاسخ."],
+  ["نقشه مباحث پرتکرار", "ببین کدام مبحث و کدام سؤال در ترم‌های بیشتری تکرار شده است."],
+  ["آزمون شبیه‌سازی", "آزمون زمان‌دار با ترکیب مباحثی شبیه امتحان‌های گذشته."],
+  ["مرور هوشمند", "سؤال‌هایی که اشتباه زده‌ای، درست سر وقت دوباره برمی‌گردند."],
+  ["برنامه امروز", "هر روز می‌گوید چه چیزی بخوانی و چرا."],
+  ["همراه استاد", "استاد پیشرفت دانشجویان کلاس خودش را در همان درس می‌بیند."],
+];
+const STEPS = [["وارد شو", "فقط با شماره موبایل."], ["درس را انتخاب کن", "نقشه مباحث و بانک سؤال همان درس را ببین."], ["تمرین و مرور کن", "آزمون بده؛ اشتباه‌ها خودشان به مرور اضافه می‌شوند."]];
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(""); setBusy(true);
-    try {
-      if (!sent) { await api("/auth/request-otp", { body: { phone } }); setSent(true); }
-      else { const r = await api("/auth/verify", { body: { phone, code } }); setToken(r.token); location.href = "/"; }
-    } catch (err: any) { setError(err.message === "offline" ? "اینترنت وصل نیست." : err.message); }
-    setBusy(false);
-  }
-  return (
-    <main className="narrow">
-      <form className="stack" onSubmit={submit}>
-        <StateBlock icon="☀" title={sent ? "کد را وارد کن" : "نورآموز"}>
-          <p className="muted">{expired && !sent ? "برای امنیت حسابت، دوباره وارد شو." : sent ? <>کد ۵ رقمی به <bdi>{phone}</bdi> پیامک شد</> : "سؤال‌های پرتکرار امتحانت را بشناس"}</p>
-        </StateBlock>
-        {!sent ? (
-          <input key="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="09123456789" aria-label="شماره موبایل" value={phone} onChange={e => setPhone(e.target.value)} required />
-        ) : (
-          <input key="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={5} aria-label="کد ورود" value={code} onChange={e => setCode(e.target.value)} required autoFocus />
-        )}
-        {error && <p className="error">{error}</p>}
-        <button className="btn" disabled={busy}>{sent ? "ورود" : "دریافت کد ورود"}</button>
-        {sent && <button type="button" className="btn ghost" onClick={() => { setSent(false); setCode(""); setError(""); }}>تغییر شماره</button>}
-      </form>
-    </main>
-  );
-}
-
-function CourseList() {
-  const { data, error, reload } = useLoad<any[]>(() => api("/courses"), []);
-  if (error) return <main><ErrorState error={error} retry={reload} /></main>;
-  if (!data) return <main><Loading /></main>;
-  const mine = data.filter(c => c.enrolled), others = data.filter(c => !c.enrolled);
-  async function add(id: number) { await api(`/courses/${id}/enroll`, { body: {} }); reload(); }
-  const card = (c: any) => {
-    const days = c.exam_date ? Math.max(0, Math.floor((utc(c.exam_date).getTime() - Date.now()) / 86400000)) : null;
-    return (
-      <div className="card" key={c.id}>
-        <div className="row"><h2><a href={`/courses/${c.id}`} style={{ color: "inherit" }}>{c.title}</a></h2>{days != null && <span className="pill">{fa(days)} روز تا امتحان</span>}</div>
-        <div className="row"><span className="muted">{fa(c.question_count)} سؤال</span>
-          {c.enrolled ? <a className="btn small" href={`/courses/${c.id}`}>ادامه</a> : <button className="btn ghost small" onClick={() => add(c.id)}>افزودن به درس‌های من</button>}</div>
-      </div>
-    );
-  };
+export default function Landing() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => setAuthed(!!getToken()), []);
+  const cta = authed ? <a className="btn" href="/dashboard">رفتن به داشبورد</a> : <a className="btn" href="/login">شروع کن</a>;
   return (
     <main>
-      <div className="stack">
-        <h1>درس‌های من</h1>
-        {data.length === 0 && <StateBlock icon="?" title="هنوز درسی اضافه نشده است"><a className="btn" href="/submit">ارسال نمونه سوال</a></StateBlock>}
-        {mine.length === 0 && data.length > 0 && <p className="muted">یک درس را از فهرست زیر اضافه کن.</p>}
-        <div className="cols">{mine.map(card)}</div>
-        {others.length > 0 && <><p className="muted">درس‌های دیگر</p><div className="cols">{others.map(card)}</div></>}
-      </div>
+      <section className="hero">
+        <div className="stack">
+          <h1>با سؤال‌های امتحان‌های قبلی، هدفمند بخوان</h1>
+          <p>نورآموز نمونه سوال‌ها را به بانک سؤال تبدیل می‌کند، پرتکرارها را نشان می‌دهد و تا روز امتحان همراه مرور توست.</p>
+          <div className="row" style={{ justifyContent: "flex-start" }}>{cta}<a className="btn ghost" href="#how">چطور کار می‌کند؟</a></div>
+        </div>
+        <div className="card" aria-hidden="true">
+          <div className="row"><b>مباحث پرتکرار</b><span className="pill">نمونه نمایشی</span></div>
+          <div className="hm" style={{ "--terms": 4 } as React.CSSProperties}>
+            {[["مبحث اول", [2, 3, 2, 3]], ["مبحث دوم", [1, 2, 1, 2]], ["مبحث سوم", [1, 0, 1, 1]], ["مبحث چهارم", [0, 1, 0, 0]]].map(([t, c]) => (
+              <div key={t as string} style={{ display: "contents" }}><span>{t as string}</span>{(c as number[]).map((n, i) => <b key={i} className={`l${n}`} />)}</div>))}
+          </div>
+        </div>
+      </section>
+      <section className="stack section">
+        <h2>چه کاری برایت انجام می‌دهد</h2>
+        <div className="grid3">{FEATURES.map(([t, d]) => <div className="card" key={t}><b>{t}</b><span className="muted">{d}</span></div>)}</div>
+      </section>
+      <section className="stack section" id="how">
+        <h2>سه قدم</h2>
+        <div className="grid3">{STEPS.map(([t, d], i) => <div className="card" key={t}><span className="pill" style={{ alignSelf: "flex-start" }}>{["۱", "۲", "۳"][i]}</span><b>{t}</b><span className="muted">{d}</span></div>)}</div>
+        <div className="row" style={{ justifyContent: "center" }}>{cta}</div>
+      </section>
+      <footer className="muted section">نورآموز یک پروژه دانشجویی برای دانشجویان پیام نور است و وابستگی رسمی به دانشگاه ندارد. نقشه مباحث و پرتکرارها بر اساس امتحان‌های گذشته است و پیش‌بینی قطعی امتحان نیست.</footer>
     </main>
   );
-}
-
-export default function Home() {
-  const [auth, setAuth] = useState<{ authed: boolean; expired: boolean } | null>(null);
-  useEffect(() => { setAuth({ authed: !!getToken(), expired: new URLSearchParams(location.search).has("expired") }); }, []);
-  if (!auth) return <main><Loading /></main>;
-  return auth.authed ? <CourseList /> : <Login expired={auth.expired} />;
 }

@@ -19,7 +19,7 @@ export default function Review() {
   const cards = data.cards;
   if (i >= cards.length) return (
     <main className="narrow"><StateBlock icon="✓" title={cards.length ? "همه را مرور کردی" : "امروز کارتی برای مرور نیست"}>
-      <p className="muted">فردا دوباره سر بزن.</p><a className="btn" href="/">آزمون سریع از یک درس</a>
+      <p className="muted">فردا دوباره سر بزن.</p><a className="btn" href="/dashboard">آزمون سریع از یک درس</a>
     </StateBlock></main>
   );
   const c = cards[i];

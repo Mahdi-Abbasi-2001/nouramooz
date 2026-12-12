@@ -91,3 +91,12 @@ class EnrollIn(BaseModel):
 
 class ReportIn(BaseModel):
     reason: str = ""
+
+
+class QuestionNew(BaseModel):
+    course_id: int
+    text: str = Field(min_length=3)
+    options: list[str] = Field(min_length=4, max_length=4)
+    correct_index: int = Field(ge=0, le=3)
+    term: str = ""
+    topic_id: int | None = None

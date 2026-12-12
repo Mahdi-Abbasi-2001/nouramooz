@@ -24,11 +24,14 @@ from ..models import (
     Paper,
     Question,
     QuestionReport,
+    ReviewCard,
+    Teacher,
     Topic,
     User,
 )
 from ..pipeline import dedupe, tagging
-from ..schemas import CourseIn, QuestionAdmin, QuestionPatch, TopicIn
+from ..schemas import CourseIn, QuestionAdmin, QuestionNew, QuestionPatch, TopicIn
+from ..security import normalize_phone
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(admin_user)])
 
@@ -213,6 +216,96 @@ def resolve_report(report_id: int, db: Session = Depends(get_db)):
     r = db.get(QuestionReport, report_id)
     if r:
         r.resolved = True
+        db.commit()
+    return {"ok": True}
+
+
+# ---------- question bank ----------
+@router.get("/bank")
+def bank(course_id: int | None = None, status: str | None = None, term: str | None = None,
+         q: str = "", offset: int = 0, limit: int = 30, db: Session = Depends(get_db)):
+    """Every question, filtered and paged."""
+    stmt = select(Question)
+    if course_id:
+        stmt = stmt.where(Question.course_id == course_id)
+    if status:
+        stmt = stmt.where(Question.status == status)
+    if term:
+        stmt = stmt.where(Question.term == term)
+    if q.strip():
+        stmt = stmt.where(Question.text.contains(q.strip()))
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    rows = db.scalars(stmt.order_by(Question.term.desc(), Question.number, Question.id)
+                      .offset(offset).limit(min(limit, 100)))
+    terms_stmt = select(Question.term).distinct()
+    if course_id:
+        terms_stmt = terms_stmt.where(Question.course_id == course_id)
+    return {"total": total, "items": [QuestionAdmin.model_validate(x).model_dump() for x in rows],
+            "terms": sorted((t for t in db.scalars(terms_stmt) if t), reverse=True)}
+
+
+@router.post("/questions", response_model=QuestionAdmin)
+def create_question(body: QuestionNew, db: Session = Depends(get_db)):
+    if not db.get(Course, body.course_id):
+        raise HTTPException(404, "Course not found")
+    if any(not o.strip() for o in body.options):
+        raise HTTPException(422, "Fill in all four options")
+    q = Question(**body.model_dump(), status="approved", confidence=1.0)
+    db.add(q)
+    db.commit()
+    return q
+
+
+@router.delete("/questions/{question_id}")
+def delete_question(question_id: int, db: Session = Depends(get_db)):
+    """Removes a question. One that students already answered is archived instead, so their exam
+    history stays intact."""
+    q = db.get(Question, question_id)
+    if not q:
+        raise HTTPException(404, "Question not found")
+    used = db.scalar(select(func.count(Answer.id)).where(Answer.question_id == question_id)) or \
+        db.scalar(select(func.count(ReviewCard.id)).where(ReviewCard.question_id == question_id))
+    if used:
+        q.status, q.repeat_group_id = "rejected", None
+        db.commit()
+        return {"archived": True}
+    for model in (Explanation, QuestionReport):
+        for row in db.scalars(select(model).where(model.question_id == question_id)):
+            db.delete(row)
+    db.delete(q)
+    db.commit()
+    return {"deleted": True}
+
+
+# ---------- teachers ----------
+@router.get("/teachers")
+def list_teachers(db: Session = Depends(get_db)):
+    rows = db.scalars(select(User).join(Teacher, Teacher.user_id == User.id).order_by(User.id))
+    return [{"id": u.id, "phone": u.phone, "name": u.nickname} for u in rows]
+
+
+@router.post("/teachers")
+def add_teacher(phone: str, name: str = "", db: Session = Depends(get_db)):
+    phone = normalize_phone(phone)
+    if not (phone.startswith("09") and len(phone) == 11 and phone.isdigit()):
+        raise HTTPException(422, "Enter a valid mobile number like 09123456789")
+    u = db.scalar(select(User).where(User.phone == phone))
+    if not u:
+        u = User(phone=phone)
+        db.add(u)
+        db.flush()
+    u.nickname = name.strip() or u.nickname
+    if not db.get(Teacher, u.id):
+        db.add(Teacher(user_id=u.id))
+    db.commit()
+    return {"id": u.id}
+
+
+@router.delete("/teachers/{user_id}")
+def remove_teacher(user_id: int, db: Session = Depends(get_db)):
+    t = db.get(Teacher, user_id)
+    if t:
+        db.delete(t)
         db.commit()
     return {"ok": True}
 

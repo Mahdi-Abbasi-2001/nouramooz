@@ -139,13 +139,23 @@ def test_bad_uploads_and_otp(client, admin):
     assert client.post("/auth/request-otp", json={"phone": "123"}).status_code == 422
 
 
-def test_student_submission_waits_for_admin_and_bot_digest(client, admin, student):
-    r = client.post("/papers/submit", headers=student, data={"term": "14031"},
-                    files={"file": ("p.png", png_bytes(50), "image/png")})
-    assert r.status_code == 200 and r.json()["status"] == "submitted"
-    papers = client.get("/admin/papers", headers=admin).json()
-    assert papers[0]["status"] == "submitted"  # not processed until an admin decides
+def test_only_admins_upload_and_others_send_a_ticket(client, admin, student):
+    files = {"file": ("p.png", png_bytes(50), "image/png")}
+    assert client.post("/admin/papers", headers=student, files=files).status_code == 403
+    assert client.post("/papers/submit", headers=student, files=files).status_code == 404
 
+    made = client.post("/tickets", headers=student, json={"course_name": "ریاضی عمومی", "message": "ترم ۱۴۰۴"})
+    assert made.status_code == 200 and made.json()["status"] == "open"
+    waiting = client.get("/admin/tickets", headers=admin).json()
+    assert waiting[0]["course_name"] == "ریاضی عمومی" and waiting[0]["role"] == "student"
+    assert client.get("/admin/tickets", headers=student).status_code == 403
+    client.patch(f"/admin/tickets/{waiting[0]['id']}", headers=admin,
+                 json={"status": "done", "reply": "اضافه شد"})
+    mine = client.get("/tickets/mine", headers=student).json()
+    assert mine[0]["status"] == "done" and mine[0]["reply"] == "اضافه شد"
+
+
+def test_bot_linking_and_digest(client, student):
     # bot linking via code + shared secret
     code = client.post("/auth/bale-link-code", headers=student).json()["code"]
     bad = client.post("/auth/bot/link", params={"chat_id": "42", "code": code})

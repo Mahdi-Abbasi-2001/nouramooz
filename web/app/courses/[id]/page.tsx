@@ -33,8 +33,8 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
     <main>
       <h1>{course?.title}</h1>
       <StateBlock icon="?" title="هنوز سؤالی نیست">
-        <p className="muted">برای این درس نمونه سوال تأییدشده‌ای نداریم. اولین نفر باش.</p>
-        <a className="btn" href="/submit">ارسال نمونه سوال</a><a className="btn ghost" href="/">بازگشت به درس‌ها</a>
+        <p className="muted">برای این درس هنوز نمونه سوال تأییدشده‌ای نداریم.</p>
+        <a className="btn" href="/tickets">درخواست افزودن نمونه سوال</a><a className="btn ghost" href="/dashboard">بازگشت به درس‌ها</a>
       </StateBlock>
     </main>
   );

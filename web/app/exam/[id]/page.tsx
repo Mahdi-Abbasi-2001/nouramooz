@@ -43,12 +43,12 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
   }
 
   if (exam === undefined) return <main className="narrow"><Loading /></main>;
-  if (!exam) return <main className="narrow"><StateBlock icon="?" title="این آزمون پیدا نشد"><a className="btn" href="/">از صفحه درس دوباره شروع کن</a></StateBlock></main>;
+  if (!exam) return <main className="narrow"><StateBlock icon="?" title="این آزمون پیدا نشد"><a className="btn" href="/dashboard">از صفحه درس دوباره شروع کن</a></StateBlock></main>;
 
   if (result) {
     if (result.items.every((it: any) => it.chosen_index == null)) return (
       <main className="narrow"><StateBlock icon="…" title="پاسخی ثبت نشد">
-        <p className="muted">این آزمون نمره‌ای ندارد. هر وقت آماده بودی دوباره شروع کن.</p><a className="btn" href="/">بازگشت به درس‌ها</a>
+        <p className="muted">این آزمون نمره‌ای ندارد. هر وقت آماده بودی دوباره شروع کن.</p><a className="btn" href="/dashboard">بازگشت به درس‌ها</a>
       </StateBlock></main>
     );
     return (
@@ -67,7 +67,7 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
               <Explanation text={it.explanation} citation={it.citation} />
             </div>))}
           <p className="muted">پاسخ‌های اشتباه به کارت مرور اضافه شدند.</p>
-          <a className="btn" href="/review">مرور امروز</a><a className="btn ghost" href="/">درس‌ها</a>
+          <a className="btn" href="/review">مرور امروز</a><a className="btn ghost" href="/dashboard">درس‌ها</a>
         </div>
       </main>
     );
