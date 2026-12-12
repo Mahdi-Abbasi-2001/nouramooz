@@ -49,7 +49,7 @@ def is_key_page(img: Image.Image) -> bool:
     return sum(a is not None for a in answers) > 0.6 * len(answers)
 
 
-def answer_cells(img: Image.Image) -> list[Image.Image]:
+def answer_cells(img: Image.Image, level: int = DARK) -> list[Image.Image]:
     lines, x0, x1 = row_lines(img)
     typical = float(np.median(np.diff(lines)))
     width = x1 - x0
@@ -62,7 +62,7 @@ def answer_cells(img: Image.Image) -> list[Image.Image]:
             continue  # header or gap
         # the whole letter column with room to spare: where letters sit varies between years
         box = (int(x0 + 0.14 * width), top + 4, int(x0 + 0.60 * width), bottom - 3)
-        d = _dark(img.crop(box))
+        d = _dark(img.crop(box), level)
         d[d.mean(axis=1) > 0.6] = False  # leftovers of the table rules
         ys, xs = np.where(d)
         # empty, too wide to be one letter, or cut off by the edge of the crop
@@ -84,10 +84,10 @@ def _ink_size(cell: Image.Image) -> tuple[int, int] | None:
     return (d.shape[1], d.shape[0]) if d.size and d.any() else None
 
 
-def read_key(img: Image.Image) -> list[int | None]:
-    """Option index 0..3 per row. Shapes are compared with the other letters of the same table:
+def _read_at(img: Image.Image, level: int) -> list[int | None]:
+    """Shapes are compared with the other letters of the same table:
     الف is very wide, ب wide and low, ج as tall as الف, د clearly shorter. In between -> None."""
-    sizes = [_ink_size(c) for c in answer_cells(img)]
+    sizes = [_ink_size(c) for c in answer_cells(img, level)]
     alef_heights = [h for w, h in (s for s in sizes if s) if w / h > 1.7]
     if not alef_heights:
         return [None] * len(sizes)
@@ -110,6 +110,22 @@ def read_key(img: Image.Image) -> list[int | None]:
     return [classify(s) for s in sizes]
 
 
+# cells the watermark crosses are read again with more of the grey filtered out
+INK_LEVELS = (DARK, 115, 95)
+
+
+def read_key(img: Image.Image) -> list[int | None]:
+    """Option index 0..3 per row, None where no level gives a clean letter."""
+    result = _read_at(img, INK_LEVELS[0])
+    for level in INK_LEVELS[1:]:
+        if all(a is not None for a in result):
+            break
+        again = _read_at(img, level)
+        if len(again) == len(result):
+            result = [a if a is not None else b for a, b in zip(result, again, strict=True)]
+    return result
+
+
 def read_header(img: Image.Image) -> tuple[str, str] | None:
     """(course code, term) from the line above the table. Latin digits, so English OCR reads it."""
     import pytesseract
@@ -121,3 +137,15 @@ def read_header(img: Image.Image) -> tuple[str, str] | None:
     code, start, _end, semester = m.groups()
     century = "13" if int(start) > 50 else "14"
     return code, f"{century}{start}{semester}"
+
+
+def read_term(cover: Image.Image) -> str:
+    """Term printed large on a booklet cover, e.g. "03-04-2" -> "14032"; "" if unreadable."""
+    import pytesseract
+
+    top = cover.crop((0, 0, cover.width, int(cover.height * 0.3))).convert("L")
+    m = re.search(r"(\d\d)\s*-\s*(\d\d)\s*-\s*(\d)", pytesseract.image_to_string(top, lang="eng", config="--psm 6"))
+    if not m:
+        return ""
+    start, _end, semester = m.groups()
+    return f"{'13' if int(start) > 50 else '14'}{start}{semester}"

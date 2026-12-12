@@ -1,4 +1,5 @@
 import io
+import os
 
 from PIL import Image
 
@@ -6,6 +7,9 @@ from PIL import Image
 # turned white before reading. Tesseract still drops the odd line, and different lines at different
 # levels, so each page is read twice and the parser merges the two readings.
 WATERMARK_LEVELS = (120, 180)
+
+# Questions are read several at a time; Tesseract's own threading then makes them fight for cores.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 
 
 class TesseractOCR:

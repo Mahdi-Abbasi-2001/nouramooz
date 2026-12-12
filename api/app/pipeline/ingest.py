@@ -1,5 +1,7 @@
 """Paper ingestion: file -> page images -> OCR -> LLM parse -> questions (pending review)."""
+import io
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,7 +15,7 @@ from ..llm.client import LLM, get_llm, local_embedding
 from ..models import Course, CourseAlias, Page, Paper, Question
 from ..ocr import get_engine
 from ..ocr.base import OCREngine
-from . import answer_key, dedupe, parse, tagging
+from . import answer_key, dedupe, layout, parse, tagging
 
 # Tesseract often confuses Persian digits, and the parser may "repair" a damaged answer key.
 # Cap the confidence so a reviewer compares these answers with the page image.
@@ -67,20 +69,102 @@ class Exam:
 
 
 def split_exams(paths: list[Path]) -> list[Exam]:
-    """PNU booklets put an answer-key table after each exam; a plain file is a single exam."""
+    """PNU booklets have a cover before each exam and an answer-key table after it. Either one ends
+    the previous exam, so an exam with a missing key doesn't run into the next. A plain file is a
+    single exam."""
     exams: list[Exam] = []
     pending: list[tuple[int, Path]] = []
+    cover_term = ""
     for n, path in enumerate(paths, start=1):
         with Image.open(path) as img:
+            if layout.is_cover_page(img):
+                if pending:
+                    exams.append(Exam(pending, term=cover_term))
+                pending, cover_term = [], answer_key.read_term(img)
+                continue
             if not answer_key.is_key_page(img):
                 pending.append((n, path))
                 continue
             header = answer_key.read_header(img)
-            exams.append(Exam(pending, answer_key.read_key(img), *(header or (None, ""))))
-        pending = []
+            code, term = header or (None, cover_term)
+            exams.append(Exam(pending, answer_key.read_key(img), code, term))
+        pending, cover_term = [], ""
     if pending:
-        exams.append(Exam(pending))
+        exams.append(Exam(pending, term=cover_term))
     return exams
+
+
+QUESTIONS_PER_CALL = 10
+_BLOCK_NOTE = ("Each block below is exactly ONE question, cut from the page. Return exactly one entry "
+               "per block, with \"number\" equal to the block's QUESTION number and \"page\" null.\n\n")
+
+
+@dataclass
+class Block:
+    number: int
+    page: int
+    text: str = ""
+    png: bytes = b""
+
+
+def read_blocks(exam: Exam, ocr: OCREngine) -> list[Block]:
+    """Cut each question out of its page and OCR it alone. Empty when the layout isn't recognised."""
+    images = [Image.open(path).convert("RGB") for _, path in exam.pages]
+    boxes = layout.question_boxes(images)
+    expected = len(exam.key) if exam.key is not None else None
+    if not boxes or (expected is not None and len(boxes) != expected) or (expected is None and len(boxes) < 10):
+        return []
+
+    def read(item):
+        number, (i, box) = item
+        buf = io.BytesIO()
+        images[i].crop(box).save(buf, "PNG")
+        return Block(number, exam.pages[i][0], ocr.read(buf.getvalue()), buf.getvalue())
+
+    with ThreadPoolExecutor(max_workers=6) as pool:  # OCR runs outside Python, so threads help
+        return list(pool.map(read, enumerate(boxes, start=1)))
+
+
+def _readable(q: parse.ParsedQuestion | None) -> int:
+    return sum(bool(o.strip()) for o in q.options[:4]) if q else -1
+
+
+def _enlarged(png: bytes) -> bytes:
+    img = Image.open(io.BytesIO(png))
+    buf = io.BytesIO()
+    img.resize((img.width * 8 // 5, img.height * 8 // 5), Image.LANCZOS).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def parse_blocks(llm: LLM, blocks: list[Block], ocr: OCREngine) -> list[parse.ParsedQuestion]:
+    """Ten questions per call. Questions that are missing or have unreadable options are read again,
+    larger. Every block comes out as a question: one that still can't be parsed keeps its raw OCR
+    text so a reviewer can fix it from the page."""
+    def ask(batch: list[Block]) -> dict[int, parse.ParsedQuestion]:
+        text = _BLOCK_NOTE + "\n\n".join(f"=== QUESTION {b.number} ===\n{b.text}" for b in batch)
+        wanted = {b.number for b in batch}
+        return {q.number: q for q in parse.parse_paper(llm, text).questions if q.number in wanted}
+
+    found: dict[int, parse.ParsedQuestion] = {}
+    batches = [blocks[i : i + QUESTIONS_PER_CALL] for i in range(0, len(blocks), QUESTIONS_PER_CALL)]
+    with ThreadPoolExecutor(max_workers=3) as pool:  # the calls only wait on the network
+        for result in pool.map(ask, batches):
+            found.update(result)
+
+    weak = [b for b in blocks if _readable(found.get(b.number)) < 4]
+    if weak:
+        again = [Block(b.number, b.page, b.text + "\n" + ocr.read(_enlarged(b.png))) for b in weak]
+        for number, q in ask(again).items():
+            if _readable(q) > _readable(found.get(number)):
+                found[number] = q
+
+    out = []
+    for b in blocks:
+        q = found.get(b.number) or parse.ParsedQuestion(
+            number=b.number, text=" ".join(b.text.split())[:600] or "(unreadable)", options=["", "", "", ""])
+        q.page = b.page
+        out.append(q)
+    return out
 
 
 # how a question line starts: "1010(7) ..." or "7- ..." (digits already translated to Latin)
@@ -121,9 +205,13 @@ def apply_key(questions: list[parse.ParsedQuestion], key: list[int | None], ocr_
 
 
 def _ingest_exam(db: Session, paper: Paper, exam: Exam, llm: LLM, ocr: OCREngine) -> int:
+    blocks = read_blocks(exam, ocr) if exam.pages else []
     pages: list[Page] = []
     for n, path in exam.pages:
-        text = ocr.read(path.read_bytes())
+        if blocks:
+            text = "\n\n".join(f"=== QUESTION {b.number} ===\n{b.text}" for b in blocks if b.page == n)
+        else:
+            text = ocr.read(path.read_bytes())
         if exam.key is not None and len(text.strip()) < COVER_PAGE_CHARS:
             continue
         pg = Page(paper_id=paper.id, number=n, image_path=str(path), ocr_text=text)
@@ -133,11 +221,18 @@ def _ingest_exam(db: Session, paper: Paper, exam: Exam, llm: LLM, ocr: OCREngine
         return 0
     db.flush()
 
-    text = "\n\n".join(f"--- page {p.number} ---\n{p.ocr_text}" for p in pages)
-    parsed = parse.parse_paper(llm, text)
-    if exam.key is not None:
-        apply_key(parsed.questions, exam.key, text)
-    incomplete = exam.key is not None and len(parsed.questions) != len(exam.key)
+    if blocks:  # numbered from the page layout, so the key lines up by number
+        parsed = parse.ParsedPaper()
+        parsed.questions = parse_blocks(llm, blocks, ocr)
+        for q in parsed.questions:
+            q.correct_index = exam.key[q.number - 1] if exam.key is not None else None
+        incomplete = False
+    else:
+        text = "\n\n".join(f"--- page {p.number} ---\n{p.ocr_text}" for p in pages)
+        parsed = parse.parse_paper(llm, text)
+        if exam.key is not None:
+            apply_key(parsed.questions, exam.key, text)
+        incomplete = exam.key is not None and len(parsed.questions) != len(exam.key)
 
     course = db.get(Course, paper.course_id) if paper.course_id else None
     course = course or resolve_course(db, exam.code or parsed.course_code, parsed.course_title)

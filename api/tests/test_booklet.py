@@ -1,8 +1,10 @@
 """Booklets: several exams in one file, each followed by an answer-key table. Uses drawn pages."""
+import io
+
 from PIL import Image, ImageDraw
 
 from app.pipeline import answer_key
-from app.pipeline.ingest import apply_key, split_exams
+from app.pipeline.ingest import Block, apply_key, parse_blocks, split_exams
 from app.pipeline.parse import ParsedQuestion
 
 # letter shapes as (width, height, has_dot): alef wide, be wide-low, jim tall, dal short
@@ -66,3 +68,21 @@ def test_renumbered_questions_after_a_gap_get_no_answer():
     qs[1].number = 3
     apply_key(qs, [0, 1, 2], ocr)
     assert [q.correct_index for q in qs] == [0, 2]
+
+
+def test_every_block_becomes_a_question_even_if_the_model_skips_it():
+    class Silent:
+        def chat_json(self, system, user):
+            return {"questions": [{"number": 1, "text": "سؤال اول چیست؟", "options": ["a", "b", "c", "d"]}]}
+
+    class Ocr:
+        name = "tesseract"
+
+        def read(self, png):
+            return "متن خام"
+
+    buf = io.BytesIO()
+    Image.new("L", (10, 10), 255).save(buf, "PNG")
+    blocks = [Block(1, 3, "a", buf.getvalue()), Block(2, 3, "متن خام سؤال دوم", buf.getvalue())]
+    out = parse_blocks(Silent(), blocks, Ocr())
+    assert [q.number for q in out] == [1, 2] and out[1].text == "متن خام سؤال دوم" and out[1].page == 3

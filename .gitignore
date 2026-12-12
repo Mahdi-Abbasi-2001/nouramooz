@@ -11,3 +11,5 @@ data/uploads/
 .pytest_cache/
 .ruff_cache/
 *.db
+api/data/
+*.db-journal
