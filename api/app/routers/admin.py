@@ -4,7 +4,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy import func, select
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import jobs, services
@@ -71,6 +72,32 @@ def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session =
     db.add_all(chunks)
     db.commit()
     return {"chunks": len(chunks)}
+
+
+class TopicName(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+
+
+@router.patch("/topics/{topic_id}")
+def rename_topic(topic_id: int, body: TopicName, db: Session = Depends(get_db)):
+    topic = db.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(404, "Topic not found")
+    topic.title = body.title.strip()
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/topics/{topic_id}")
+def delete_topic(topic_id: int, db: Session = Depends(get_db)):
+    """Its questions stay, without a topic."""
+    topic = db.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(404, "Topic not found")
+    db.execute(update(Question).where(Question.topic_id == topic.id).values(topic_id=None))
+    db.delete(topic)
+    db.commit()
+    return {"ok": True}
 
 
 # ---------- subjects and parsing jobs ----------

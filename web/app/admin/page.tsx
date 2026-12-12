@@ -38,6 +38,18 @@ function Stats() {
   </>}</Guard>;
 }
 
+function TopicRow({ topic, run }: { topic: any; run: (action: () => Promise<any>, done: string) => unknown }) {
+  const [title, setTitle] = useState<string>(topic.title);
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <form className="row inline" onSubmit={e => { e.preventDefault(); run(() => api(`/admin/topics/${topic.id}`, { method: "PATCH", body: { title } }), "نام مبحث ذخیره شد"); }}>
+      <input value={title} onChange={e => setTitle(e.target.value)} aria-label="نام مبحث" required />
+      <button className="btn ghost small" disabled={title === topic.title}>ذخیره</button>
+      <button type="button" className="btn ghost small" onClick={() => confirm ? run(() => api(`/admin/topics/${topic.id}`, { method: "DELETE" }), "مبحث حذف شد؛ سؤال‌هایش ماندند") : setConfirm(true)}>{confirm ? "مطمئنی؟" : "حذف"}</button>
+    </form>
+  );
+}
+
 function Courses() {
   const load = useLoad<any[]>(async () => {
     const cs = await api("/courses");
@@ -57,7 +69,7 @@ function Courses() {
     <Guard load={load}>{courses => courses.map((c: any) => (
       <div className="card" key={c.id}>
         <div className="row"><h2>{c.title}</h2><span className="pill">{fa(c.question_count)} سؤال</span></div>
-        <div className="chips">{c.topics.map((t: any) => <span className="pill" key={t.id}>{t.chapter ? `${t.chapter} · ` : ""}{t.title}</span>)}</div>
+        <div className="stack">{c.topics.map((t: any) => <TopicRow key={t.id} topic={t} run={run} />)}</div>
         <form className="row inline" onSubmit={e => {
           e.preventDefault(); const f = e.currentTarget; const d = new FormData(f);
           run(() => api(`/admin/courses/${c.id}/topics`, { body: { title: d.get("title"), chapter: d.get("chapter") } }), "مبحث اضافه شد"); f.reset();
