@@ -1086,14 +1086,13 @@
     }
    }
   },
-  "/bot/digest": {
+  "/bot/outbox": {
    "get": {
     "tags": [
-     "bot"
+     "reminders"
     ],
-    "summary": "Bot Digest",
-    "description": "One row per Bale-linked student: due review cards and days to the nearest exam.",
-    "operationId": "bot_digest_bot_digest_get",
+    "summary": "Outbox",
+    "operationId": "outbox_bot_outbox_get",
     "parameters": [
      {
       "name": "x-bot-secret",
@@ -1103,6 +1102,252 @@
        "type": "string",
        "default": "",
        "title": "X-Bot-Secret"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/bot/outbox/sent": {
+   "post": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Sent",
+    "operationId": "sent_bot_outbox_sent_post",
+    "parameters": [
+     {
+      "name": "x-bot-secret",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "X-Bot-Secret"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/Sent"
+        },
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/bot/reminders": {
+   "post": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Switch",
+    "description": "/stop and /resume in the bot: all reminders at once.",
+    "operationId": "switch_bot_reminders_post",
+    "parameters": [
+     {
+      "name": "chat_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Chat Id"
+      }
+     },
+     {
+      "name": "on",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "boolean",
+       "title": "On"
+      }
+     },
+     {
+      "name": "x-bot-secret",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "X-Bot-Secret"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me/reminders": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Mine",
+    "operationId": "mine_me_reminders_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Save",
+    "operationId": "save_me_reminders_put",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Prefs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me/bale": {
+   "delete": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Unlink",
+    "operationId": "unlink_me_bale_delete",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
       }
      }
     ],
@@ -5528,6 +5773,36 @@
     ],
     "title": "OTPVerify"
    },
+   "Prefs": {
+    "properties": {
+     "daily": {
+      "type": "boolean",
+      "title": "Daily"
+     },
+     "hour": {
+      "type": "integer",
+      "maximum": 21.0,
+      "minimum": 8.0,
+      "title": "Hour"
+     },
+     "classes": {
+      "type": "boolean",
+      "title": "Classes"
+     },
+     "replies": {
+      "type": "boolean",
+      "title": "Replies"
+     }
+    },
+    "type": "object",
+    "required": [
+     "daily",
+     "hour",
+     "classes",
+     "replies"
+    ],
+    "title": "Prefs"
+   },
    "Profile": {
     "properties": {
      "nickname": {
@@ -5890,6 +6165,25 @@
      "chosen_index"
     ],
     "title": "ReviewAnswer"
+   },
+   "Sent": {
+    "properties": {
+     "chat_id": {
+      "type": "string",
+      "title": "Chat Id"
+     },
+     "key": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chat_id",
+     "key"
+    ],
+    "title": "Sent"
    },
    "Settings": {
     "properties": {

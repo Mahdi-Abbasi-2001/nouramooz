@@ -1,29 +1,79 @@
-"""Daily reminder data for the Bale bot."""
+"""Bale reminders: the bot's outbox and the student's settings."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import reminders
 from ..db import get_db
-from ..models import Enrollment, ReviewCard, User
+from ..deps import current_user
+from ..models import User
 from .auth import bot_auth
 
-router = APIRouter(tags=["bot"])
+router = APIRouter(tags=["reminders"])
 
 
-@router.get("/bot/digest", dependencies=[Depends(bot_auth)])
-def bot_digest(db: Session = Depends(get_db)):
-    """One row per Bale-linked student: due review cards and days to the nearest exam."""
-    now = datetime.now(timezone.utc)
-    out = []
-    for u in db.scalars(select(User).where(User.bale_chat_id.is_not(None))):
-        due = db.scalar(select(func.count(ReviewCard.id)).where(
-            ReviewCard.user_id == u.id, ReviewCard.due <= now)) or 0
-        dates = [e.exam_date for e in db.scalars(select(Enrollment).where(
-            Enrollment.user_id == u.id, Enrollment.exam_date.is_not(None)))]
-        dates = [d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d for d in dates]
-        future = [(d - now).days for d in dates if d >= now]
-        out.append({"chat_id": u.bale_chat_id, "due_cards": due,
-                    "days_to_exam": min(future) if future else None})
-    return out
+class Sent(BaseModel):
+    chat_id: str
+    key: str = Field(max_length=60)
+
+
+class Prefs(BaseModel):
+    daily: bool
+    hour: int = Field(ge=reminders.QUIET_UNTIL, le=reminders.QUIET_FROM - 1)
+    classes: bool
+    replies: bool
+
+
+def _view(p) -> dict:
+    return {"daily": p.daily, "hour": p.hour, "classes": p.classes, "replies": p.replies}
+
+
+@router.get("/bot/outbox", dependencies=[Depends(bot_auth)])
+def outbox(db: Session = Depends(get_db)):
+    return reminders.pending(db, datetime.now(timezone.utc))
+
+
+@router.post("/bot/outbox/sent", dependencies=[Depends(bot_auth)])
+def sent(body: list[Sent], db: Session = Depends(get_db)):
+    for item in body:
+        reminders.mark_sent(db, item.chat_id, item.key)
+        db.flush()
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/bot/reminders", dependencies=[Depends(bot_auth)])
+def switch(chat_id: str, on: bool, db: Session = Depends(get_db)):
+    """/stop and /resume in the bot: all reminders at once."""
+    user = db.scalar(select(User).where(User.bale_chat_id == chat_id))
+    if not user:
+        raise HTTPException(404, "Not linked")
+    p = reminders.prefs(db, user.id)
+    p.daily = p.classes = p.replies = on
+    db.add(p)
+    db.commit()
+    return _view(p)
+
+
+@router.get("/me/reminders")
+def mine(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return {"linked": bool(user.bale_chat_id), **_view(reminders.prefs(db, user.id))}
+
+
+@router.put("/me/reminders")
+def save(body: Prefs, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    p = reminders.prefs(db, user.id)
+    p.daily, p.hour, p.classes, p.replies = body.daily, body.hour, body.classes, body.replies
+    db.add(p)
+    db.commit()
+    return _view(p)
+
+
+@router.delete("/me/bale")
+def unlink(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    user.bale_chat_id = user.link_code = None
+    db.commit()
+    return {"ok": True}

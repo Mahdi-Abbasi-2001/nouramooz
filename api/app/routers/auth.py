@@ -76,6 +76,10 @@ def bot_link(chat_id: str, code: str, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.link_code == code.upper()))
     if not user:
         raise HTTPException(404, "Unknown code")
+    # one chat, one account: linking it again moves it here
+    for other in db.scalars(select(User).where(User.bale_chat_id == chat_id, User.id != user.id)):
+        other.bale_chat_id = None
+    db.flush()
     user.bale_chat_id, user.link_code = chat_id, None
     db.commit()
     return {"ok": True}

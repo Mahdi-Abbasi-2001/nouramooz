@@ -1,12 +1,12 @@
 """Nouramooz Bale bot. Bale's bot API mirrors Telegram's (getUpdates, sendMessage, inline keyboards).
 
 Verify endpoint names and rate limits against Bale's docs before launch.
-Commands: /start CODE (link account), /review, /quick, /digest is automatic (daily reminder).
+Commands: /start CODE (link account), /review, /quick, /stop and /resume (reminders).
+Reminders come from the API's outbox; what was sent is reported back so nothing repeats.
 Files are not accepted: only admins add papers; others send a request on the website.
 """
 import asyncio
 import os
-from datetime import datetime, time, timedelta
 
 import httpx
 
@@ -15,7 +15,8 @@ TOKEN = os.environ.get("BALE_BOT_TOKEN", "")
 BASE = f"{os.environ.get('BALE_API_BASE', 'https://tapi.bale.ai')}/bot{TOKEN}"
 SECRET = os.environ.get("BOT_SECRET", "dev-bot-secret")
 WEB = os.environ.get("WEB_BASE_URL", "http://localhost:3000")
-REMINDER_HOUR = int(os.environ.get("REMINDER_HOUR", "18"))
+OUTBOX_SECONDS = int(os.environ.get("OUTBOX_SECONDS", "300"))
+HELP = "/review مرور امروز\n/quick آزمون سریع ۵ سؤالی\n/stop خاموش کردن یادآوری‌ها\n/resume روشن کردن دوباره"
 
 sessions: dict[str, dict] = {}  # chat_id -> quick exam state
 
@@ -64,7 +65,7 @@ class Bot:
             if len(parts) == 2:
                 r = await self.http.post(f"{API}/auth/bot/link", headers={"X-Bot-Secret": SECRET},
                                          params={"chat_id": str(chat_id), "code": parts[1]})
-                await self.say(chat_id, "حساب شما وصل شد ✅\n/review مرور امروز\n/quick آزمون سریع"
+                await self.say(chat_id, f"حساب شما وصل شد ✅\n{HELP}"
                                if r.status_code == 200 else "کد نامعتبر است. از وب‌سایت کد جدید بگیرید.")
             else:
                 await self.say(chat_id, f"سلام! برای اتصال حساب، در وب‌سایت ({WEB}) کد اتصال بگیرید و بفرستید:\n/start کد")
@@ -77,10 +78,15 @@ class Bot:
             await self.next_review(chat_id, headers)
         elif text == "/quick":
             await self.start_quick(chat_id, headers)
+        elif text in ("/stop", "/resume"):
+            on = text == "/resume"
+            await self.http.post(f"{API}/bot/reminders", headers={"X-Bot-Secret": SECRET},
+                                 params={"chat_id": str(chat_id), "on": str(on).lower()})
+            await self.say(chat_id, "یادآوری‌ها روشن شد." if on else "یادآوری‌ها خاموش شد. برای روشن کردن /resume را بفرست.")
         elif msg.get("photo") or msg.get("document"):
             await self.say(chat_id, f"فایل در ربات پذیرفته نمی‌شود. برای افزودن نمونه سوال، در {WEB}/tickets درخواست ثبت کنید.")
         else:
-            await self.say(chat_id, "/review مرور امروز\n/quick آزمون سریع ۵ سؤالی")
+            await self.say(chat_id, HELP)
 
     async def next_review(self, chat_id, headers):
         r = (await self.http.get(f"{API}/review/queue", params={"limit": 1}, headers=headers)).json()
@@ -155,20 +161,27 @@ class Bot:
                 except Exception as e:  # one bad update must not stop the bot
                     print("update failed:", e)
 
+    async def send_outbox(self) -> int:
+        """Send what is due. Only messages Bale accepted are marked sent; the rest are retried."""
+        headers = {"X-Bot-Secret": SECRET}
+        r = await self.http.get(f"{API}/bot/outbox", headers=headers)
+        delivered = []
+        for item in r.json() if r.status_code == 200 else []:
+            res = await self.tg("sendMessage", chat_id=item["chat_id"], text=item["text"])
+            if res.get("ok"):
+                delivered.append({"chat_id": item["chat_id"], "key": item["key"]})
+            await asyncio.sleep(0.1)  # stay well under the send rate limit
+        if delivered:
+            await self.http.post(f"{API}/bot/outbox/sent", headers=headers, json=delivered)
+        return len(delivered)
+
     async def reminders(self):
         while True:
-            now = datetime.now()
-            nxt = datetime.combine(now.date(), time(REMINDER_HOUR))
-            if nxt <= now:
-                nxt += timedelta(days=1)
-            await asyncio.sleep((nxt - now).total_seconds())
-            rows = (await self.http.get(f"{API}/bot/digest", headers={"X-Bot-Secret": SECRET})).json()
-            for row in rows:
-                if row["due_cards"] or (row["days_to_exam"] is not None and row["days_to_exam"] <= 14):
-                    msg = f"{row['due_cards']} کارت برای مرور امروز دارید."
-                    if row["days_to_exam"] is not None:
-                        msg += f" {row['days_to_exam']} روز تا امتحان مانده."
-                    await self.say(row["chat_id"], msg + "\n/review")
+            try:
+                await self.send_outbox()
+            except Exception as e:  # the API or Bale being down must not end the loop
+                print("reminders failed:", e)
+            await asyncio.sleep(OUTBOX_SECONDS)
 
 
 async def main():

@@ -345,3 +345,23 @@ class Announcement(Base):
     class_id: Mapped[int] = mapped_column(ForeignKey("classroom.id"), index=True)
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+# ---------- Bale reminders ----------
+class ReminderPref(Base):
+    __tablename__ = "reminder_pref"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
+    daily: Mapped[bool] = mapped_column(Boolean, default=True)
+    hour: Mapped[int] = mapped_column(Integer, default=18)  # Tehran time
+    classes: Mapped[bool] = mapped_column(Boolean, default=True)  # assignments and announcements
+    replies: Mapped[bool] = mapped_column(Boolean, default=True)  # answers to my questions
+
+
+class SentNotice(Base):
+    """What has already been sent, so nobody gets the same message twice."""
+    __tablename__ = "sent_notice"
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    key: Mapped[str] = mapped_column(String(60))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

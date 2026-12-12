@@ -155,7 +155,7 @@ def test_only_admins_upload_and_others_send_a_ticket(client, admin, student):
     assert mine[0]["status"] == "done" and mine[0]["reply"] == "اضافه شد"
 
 
-def test_bot_linking_and_digest(client, student):
+def test_bot_linking(client, student):
     # bot linking via code + shared secret
     code = client.post("/auth/bale-link-code", headers=student).json()["code"]
     bad = client.post("/auth/bot/link", params={"chat_id": "42", "code": code})
@@ -166,8 +166,6 @@ def test_bot_linking_and_digest(client, student):
     tok = client.post("/auth/bot/token", params={"chat_id": "42"},
                       headers={"X-Bot-Secret": "dev-bot-secret"}).json()["token"]
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {tok}"}).json()["bale_linked"]
-    digest = client.get("/bot/digest", headers={"X-Bot-Secret": "dev-bot-secret"}).json()
-    assert digest == [{"chat_id": "42", "due_cards": 0, "days_to_exam": None}]
 
 
 def test_editing_question_text_then_finalize_does_not_crash(client, admin, fresh_db):
