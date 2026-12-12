@@ -10,6 +10,12 @@ from PIL import Image
 Line = tuple[int, int, int, int]  # top, bottom, left, right
 
 
+def _has_rule(part: np.ndarray, length: int) -> bool:
+    """Is there an unbroken horizontal stroke this long? Text never has one."""
+    cumulative = np.cumsum(part, axis=1, dtype=np.int32)
+    return bool((cumulative[:, length:] - cumulative[:, :-length] == length).any())
+
+
 def text_lines(img: Image.Image) -> list[Line]:
     """Lines of text between the header box and the footer, without the frame around the page."""
     a = np.asarray(img.convert("L"))
@@ -35,6 +41,9 @@ def text_lines(img: Image.Image) -> list[Line]:
             y += 1
         if y - start > 0.007 * w:  # ignore specks and stray rules
             xs = np.where(body[start:y].any(axis=0))[0]
+            # the frame's lower edge or footer: a long stroke, or anything that low on the page
+            if _has_rule(body[start:y], w // 4) or start + top + 8 > 0.925 * h:
+                continue
             lines.append((start + top + 8, y + top + 8, int(xs[0]), int(xs[-1])))
     return lines
 
@@ -48,7 +57,10 @@ def question_boxes(pages: list[Image.Image]) -> list[tuple[int, tuple[int, int, 
     edge = float(np.percentile(rights, 98))
     boxes = []
     for i, (page, lines) in enumerate(zip(pages, per_page, strict=True)):
-        starts = [n for n, line in enumerate(lines) if line[3] > edge - 0.02 * page.width]
+        margin = [n for n, line in enumerate(lines) if line[3] > edge - 0.02 * page.width]
+        # options always separate two questions, so a margin line right under another one is the
+        # wrapped end of a long question
+        starts = [n for n in margin if n - 1 not in margin]
         ends = [*starts[1:], len(lines)] if starts else []
         for a, b in zip(starts, ends, strict=True):
             top, bottom = lines[a][0], lines[b - 1][1]

@@ -111,6 +111,8 @@ def read_blocks(exam: Exam, ocr: OCREngine) -> list[Block]:
     """Cut each question out of its page and OCR it alone. Empty when the layout isn't recognised."""
     images = [Image.open(path).convert("RGB") for _, path in exam.pages]
     boxes = layout.question_boxes(images)
+    if exam.key is not None and len(boxes) == len(exam.key) + 1 and len(boxes) % 10 == 0:
+        exam.key.append(None)  # the last key row is cut off in the file: leave that answer blank
     expected = len(exam.key) if exam.key is not None else None
     if not boxes or (expected is not None and len(boxes) != expected) or (expected is None and len(boxes) < 10):
         return []
@@ -161,7 +163,8 @@ def parse_blocks(llm: LLM, blocks: list[Block], ocr: OCREngine) -> list[parse.Pa
     out = []
     for b in blocks:
         q = found.get(b.number) or parse.ParsedQuestion(
-            number=b.number, text=" ".join(b.text.split())[:600] or "(unreadable)", options=["", "", "", ""])
+            number=b.number, options=["", "", "", ""],
+            text=" ".join(re.sub(r"\[reading [AB]\]", " ", b.text).split())[:600] or "(unreadable)")
         q.page = b.page
         out.append(q)
     return out

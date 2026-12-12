@@ -57,9 +57,16 @@ def answer_cells(img: Image.Image, level: int = DARK) -> list[Image.Image]:
     if lines[-1] + typical * 0.8 < img.height:
         lines = [*lines, min(int(lines[-1] + typical), img.height - 1)]
     cells = []
+    spans = []
     for top, bottom in zip(lines, lines[1:], strict=False):
-        if abs((bottom - top) - typical) > 0.25 * typical:
-            continue  # header or gap
+        rows = round((bottom - top) / typical)
+        if rows == 1 and abs((bottom - top) - typical) <= 0.25 * typical:
+            spans.append((top, bottom))
+        elif rows in (2, 3) and abs((bottom - top) - rows * typical) <= 0.15 * typical:
+            step = (bottom - top) / rows  # a rule is missing between these rows
+            spans += [(int(top + i * step), int(top + (i + 1) * step)) for i in range(rows)]
+        # anything else is the header
+    for top, bottom in spans:
         # the whole letter column with room to spare: where letters sit varies between years
         box = (int(x0 + 0.14 * width), top + 4, int(x0 + 0.60 * width), bottom - 3)
         d = _dark(img.crop(box), level)
