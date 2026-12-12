@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from ..models import (
     Event,
     ExamAttempt,
     Explanation,
+    Job,
     Page,
     Paper,
     Question,
@@ -72,9 +73,73 @@ def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session =
     return {"chunks": len(chunks)}
 
 
+# ---------- subjects and parsing jobs ----------
+def _start_job(db: Session, paper: Paper, file_name: str) -> Job:
+    job = Job(paper_id=paper.id, file_name=file_name)
+    db.add(job)
+    db.commit()
+    jobs.enqueue(jobs.job_parse, job.id)
+    db.refresh(job)
+    return job
+
+
+@router.get("/subjects")
+def subjects(db: Session = Depends(get_db)):
+    """Every subject with the size of its question bank."""
+    counts: dict[tuple[int, str], int] = {}
+    for course_id, status, n in db.execute(
+            select(Question.course_id, Question.status, func.count(Question.id))
+            .group_by(Question.course_id, Question.status)):
+        counts[(course_id, status)] = n
+    terms = dict(db.execute(select(Question.course_id, func.count(func.distinct(Question.term)))
+                            .group_by(Question.course_id)).all())
+    return [{"id": c.id, "code": c.code, "title": c.title, "terms": terms.get(c.id, 0),
+             "approved": counts.get((c.id, "approved"), 0), "pending": counts.get((c.id, "pending"), 0),
+             "archived": counts.get((c.id, "rejected"), 0)}
+            for c in db.scalars(select(Course).order_by(Course.title))]
+
+
+def _job_out(db: Session, job: Job) -> dict:
+    paper = db.get(Paper, job.paper_id)
+    course = db.get(Course, paper.course_id) if paper and paper.course_id else None
+    return {"id": job.id, "file_name": job.file_name, "course": course.title if course else None,
+            "course_id": course.id if course else None, "status": job.status,
+            "total_exams": job.total_exams, "done_exams": job.done_exams, "added": job.added,
+            "skipped": job.skipped, "error": job.error, "created_at": services.aware(job.created_at),
+            "finished_at": services.aware(job.finished_at)}
+
+
+@router.get("/jobs")
+def list_jobs(db: Session = Depends(get_db)):
+    return [_job_out(db, j) for j in db.scalars(select(Job).order_by(Job.id.desc()).limit(100))]
+
+
+@router.post("/jobs/{job_id}/cancel")
+def cancel_job(job_id: int, db: Session = Depends(get_db)):
+    """Stops after the exam being read now; what's already saved stays."""
+    job = db.get(Job, job_id)
+    if not job or job.status not in ("queued", "running"):
+        raise HTTPException(409, "That job isn't running")
+    job.status = "cancelled"
+    db.commit()
+    return _job_out(db, job)
+
+
+@router.post("/jobs/{job_id}/retry")
+def retry_job(job_id: int, db: Session = Depends(get_db)):
+    job = db.get(Job, job_id)
+    if not job or job.status in ("queued", "running"):
+        raise HTTPException(409, "That job can't be restarted now")
+    job.status, job.finished_at = "queued", None
+    db.commit()
+    jobs.enqueue(jobs.job_parse, job.id)
+    db.refresh(job)
+    return _job_out(db, job)
+
+
 # ---------- papers ----------
 @router.post("/papers")
-def upload_paper(background: BackgroundTasks, file: UploadFile = File(...), course_id: int | None = Form(None),
+def upload_paper(file: UploadFile = File(...), course_id: int | None = Form(None),
                  term: str = Form(""), source: str = Form(""), db: Session = Depends(get_db)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in {".pdf", ".png", ".jpg", ".jpeg"}:
@@ -87,9 +152,9 @@ def upload_paper(background: BackgroundTasks, file: UploadFile = File(...), cour
     paper = Paper(course_id=course_id, term=term, source=source, file_path=str(dest))
     db.add(paper)
     db.commit()
-    jobs.enqueue(jobs.job_process_paper, paper.id, background=background)
+    job = _start_job(db, paper, Path(file.filename or "").name)
     db.refresh(paper)
-    return {"paper_id": paper.id, "status": paper.status}
+    return {"paper_id": paper.id, "job_id": job.id, "status": paper.status}
 
 
 @router.get("/papers")
@@ -100,11 +165,11 @@ def list_papers(db: Session = Depends(get_db)):
 
 
 @router.post("/papers/{paper_id}/reprocess")
-def reprocess(paper_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
-    if not db.get(Paper, paper_id):
+def reprocess(paper_id: int, db: Session = Depends(get_db)):
+    paper = db.get(Paper, paper_id)
+    if not paper:
         raise HTTPException(404, "Paper not found")
-    jobs.enqueue(jobs.job_process_paper, paper_id, background=background)
-    return {"queued": True}
+    return {"job_id": _start_job(db, paper, Path(paper.file_path).name).id}
 
 
 @router.get("/pages/{page_id}")

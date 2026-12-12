@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     ocr_engine: str = "vision_llm"
     jobs_inline: bool = False  # run jobs in-process (dev/tests) instead of the RQ worker
     bot_secret: str = "dev-bot-secret"
+    jobs_sync: bool = False  # tests only: finish the job before the request returns
 
     upload_dir: str = "./data/uploads"
     web_base_url: str = "http://localhost:3000"

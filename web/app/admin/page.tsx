@@ -4,14 +4,12 @@ import { API_BASE, api, getToken } from "@/lib/api";
 import { ErrorState, Loading, StateBlock, useLoad } from "@/components/ui";
 import { fa, pct } from "@/lib/format";
 import Bank from "./bank";
+import Jobs from "./jobs";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "آمار", courses: "درس‌ها و مباحث", papers: "نمونه سوال‌ها", review: "بازبینی سؤال", bank: "بانک سؤال", teachers: "اساتید", tickets: "درخواست‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
+const TABS = { stats: "آمار", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
 type Tab = keyof typeof TABS;
-const STATUS: Record<string, [string, string]> = {
-  uploaded: ["در صف", ""], processing: ["در حال پردازش", ""], parsed: ["خوانده شد", "ok"], failed: ["ناموفق", "no"], submitted: ["ارسال دانشجو", ""],
-};
 
 /** Run an action, show its outcome, then reload the section. */
 function useAction(reload: () => void) {
@@ -72,33 +70,6 @@ function Courses() {
         </div>
       </div>))}</Guard>
   </>;
-}
-
-function Papers() {
-  const load = useLoad(async () => ({ papers: await api("/admin/papers"), courses: await api("/courses") }), []);
-  const { msg, run } = useAction(load.reload);
-  function upload(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = e.currentTarget, form = new FormData(f);
-    if (!form.get("course_id")) form.delete("course_id");
-    run(() => api("/admin/papers", { form }), "فایل بارگذاری شد"); f.reset();
-  }
-  return <Guard load={load}>{d => <>
-    <form className="card" onSubmit={upload}>
-      <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" aria-label="فایل نمونه سوال" required />
-      <div className="row inline">
-        <select name="course_id" aria-label="درس" defaultValue=""><option value="">درس را خودکار تشخیص بده</option>{d.courses.map((c: any) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
-        <input name="term" placeholder="ترم" aria-label="ترم" /><input name="source" placeholder="منبع" aria-label="منبع" /><button className="btn">بارگذاری</button>
-      </div>
-    </form>
-    <Msg text={msg} />
-    <div className="card table"><table><thead><tr><th>شماره</th><th>ترم</th><th>وضعیت</th><th></th></tr></thead><tbody>
-      {d.papers.map((p: any) => { const [label, tone] = STATUS[p.status] || [p.status, ""]; return (
-        <tr key={p.id}><td>{fa(p.id)}</td><td>{p.term ? fa(p.term) : "—"}</td>
-          <td><span className={`pill ${tone}`}>{label}</span>{p.error && <div className="muted">{p.error}</div>}</td>
-          <td>{(p.status === "failed" || p.status === "submitted") && <button className="btn ghost small" onClick={() => run(() => api(`/admin/papers/${p.id}/reprocess`, { method: "POST" }), "در صف پردازش قرار گرفت")}>پردازش کن</button>}</td></tr>); })}
-    </tbody></table></div>
-  </>}</Guard>;
 }
 
 function PageImage({ pageId }: { pageId: number }) {
@@ -205,13 +176,13 @@ function Reports() {
   </>;
 }
 
-const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, papers: Papers, review: ReviewQueue, bank: Bank, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports };
+const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports };
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");
   const me = useLoad(() => api("/auth/me"), []);
   useEffect(() => {
-    const read = () => { const h = location.hash.slice(1); if (h in TABS) setTab(h as Tab); };
+    const read = () => { const h = location.hash.slice(1).split("-")[0]; if (h in TABS) setTab(h as Tab); };
     read(); window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);

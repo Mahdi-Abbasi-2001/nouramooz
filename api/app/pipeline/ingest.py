@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pymupdf
 from PIL import Image
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..llm.client import LLM, get_llm, local_embedding
-from ..models import Course, CourseAlias, Page, Paper, Question
+from ..models import Course, CourseAlias, Job, Page, Paper, Question
 from ..ocr import get_engine
 from ..ocr.base import OCREngine
 from . import answer_key, dedupe, layout, parse, tagging
@@ -207,9 +207,44 @@ def apply_key(questions: list[parse.ParsedQuestion], key: list[int | None], ocr_
             q.correct_index = None
 
 
-def _ingest_exam(db: Session, paper: Paper, exam: Exam, llm: LLM, ocr: OCREngine) -> int:
+SAME_TEXT = 0.9  # local similarity of a re-read of the same question
+SAME_NUMBER_TEXT = 0.6  # looser when term and printed number already agree (OCR varies)
+
+
+def _already_have(db: Session, course_id: int | None, term: str) -> list[Question]:
+    """Bank questions of this subject and term. A repeat in ANOTHER term is new information."""
+    if not course_id:
+        return []
+    return list(db.scalars(select(Question).where(Question.course_id == course_id,
+                                                  Question.term == term)))
+
+
+def _is_duplicate(pq: parse.ParsedQuestion, existing: list[Question]) -> bool:
+    vector = local_embedding(pq.text + " | " + " | ".join(pq.options))
+    for q in existing:
+        sim = dedupe.cosine(vector, local_embedding(dedupe.question_text_for_embedding(q)))
+        if sim >= SAME_TEXT or (pq.number and pq.number == q.number and sim >= SAME_NUMBER_TEXT):
+            return True
+    return False
+
+
+def _ingest_exam(db: Session, paper_id: int, exam: Exam, llm: LLM, ocr: OCREngine) -> tuple[int, int]:
+    """Returns (questions added, questions skipped because the bank already has them).
+
+    OCR and model calls happen before anything is written, and writes are committed straight away,
+    so admins can keep editing the bank while a long job runs."""
+    paper = db.get(Paper, paper_id)
+    course = db.get(Course, paper.course_id) if paper.course_id else None
+    course = course or resolve_course(db, exam.code, None)
+    term = exam.term or paper.term
+    if course and term and exam.key is not None:
+        have = len(_already_have(db, course.id, term))
+        if have >= 0.9 * len(exam.key):  # this exam was imported before: don't pay to read it again
+            return 0, len(exam.key)
+    db.commit()
+
     blocks = read_blocks(exam, ocr) if exam.pages else []
-    pages: list[Page] = []
+    texts: list[tuple[int, Path, str]] = []
     for n, path in exam.pages:
         if blocks:
             text = "\n\n".join(f"=== QUESTION {b.number} ===\n{b.text}" for b in blocks if b.page == n)
@@ -217,12 +252,9 @@ def _ingest_exam(db: Session, paper: Paper, exam: Exam, llm: LLM, ocr: OCREngine
             text = ocr.read(path.read_bytes())
         if exam.key is not None and len(text.strip()) < COVER_PAGE_CHARS:
             continue
-        pg = Page(paper_id=paper.id, number=n, image_path=str(path), ocr_text=text)
-        db.add(pg)
-        pages.append(pg)
-    if not pages:
-        return 0
-    db.flush()
+        texts.append((n, path, text))
+    if not texts:
+        return 0, 0
 
     if blocks:  # numbered from the page layout, so the key lines up by number
         parsed = parse.ParsedPaper()
@@ -231,50 +263,60 @@ def _ingest_exam(db: Session, paper: Paper, exam: Exam, llm: LLM, ocr: OCREngine
             q.correct_index = exam.key[q.number - 1] if exam.key is not None else None
         incomplete = False
     else:
-        text = "\n\n".join(f"--- page {p.number} ---\n{p.ocr_text}" for p in pages)
-        parsed = parse.parse_paper(llm, text)
+        full = "\n\n".join(f"--- page {n} ---\n{t}" for n, _, t in texts)
+        parsed = parse.parse_paper(llm, full)
         if exam.key is not None:
-            apply_key(parsed.questions, exam.key, text)
+            apply_key(parsed.questions, exam.key, full)
         incomplete = exam.key is not None and len(parsed.questions) != len(exam.key)
 
-    course = db.get(Course, paper.course_id) if paper.course_id else None
-    course = course or resolve_course(db, exam.code or parsed.course_code, parsed.course_title)
+    course = course or resolve_course(db, parsed.course_code, parsed.course_title)
+    term = term or (parsed.term or "")
+    existing = _already_have(db, course.id if course else None, term)
+    new = [pq for pq in parsed.questions if not _is_duplicate(pq, existing)]
+    skipped = len(parsed.questions) - len(new)
+
+    paper = db.get(Paper, paper_id)
     if course:
         paper.course_id = course.id
-    term = exam.term or paper.term or (parsed.term or "")
     if exam.key is None:
         paper.term = term
+    if not new:
+        db.commit()
+        return 0, skipped
 
-    page_ids = {p.number: p.id for p in pages}
-    created: list[Question] = []
-    for pq in parsed.questions:
-        q = Question(course_id=paper.course_id, paper_id=paper.id, page_id=page_ids.get(pq.page),
-                     term=term, number=pq.number, text=pq.text, options=pq.options,
-                     correct_index=pq.correct_index,
-                     confidence=min(_confidence(pq, ocr), 0.5 if incomplete else 1.0),
-                     status="pending")
-        db.add(q)
-        created.append(q)
+    wanted = {pq.page for pq in new}
+    pages = [Page(paper_id=paper.id, number=n, image_path=str(path), ocr_text=text)
+             for n, path, text in texts if n in wanted or None in wanted]
+    db.add_all(pages)
     db.flush()
+    page_ids = {p.number: p.id for p in pages}
+    created = [Question(course_id=paper.course_id, paper_id=paper.id, page_id=page_ids.get(pq.page),
+                        term=term, number=pq.number, text=pq.text, options=pq.options,
+                        correct_index=pq.correct_index,
+                        confidence=min(_confidence(pq, ocr), 0.5 if incomplete else 1.0),
+                        status="pending") for pq in new]
+    db.add_all(created)
+    db.commit()
 
-    if created and paper.course_id:
+    if paper.course_id:
         dedupe.embed_questions(db, llm, created)
+        db.commit()
         for q in created:
             tagging.tag_question(db, llm, q)
+            db.commit()
         dedupe.assign_repeat_groups(db, paper.course_id)
-    return len(created)
+        db.commit()
+    return len(created), skipped
 
 
 def process_paper(db: Session, paper_id: int, llm: LLM | None = None,
-                  ocr: OCREngine | None = None) -> int:
-    """Returns number of questions created. Each exam is saved as it finishes, so one bad exam in a
-    booklet doesn't lose the rest. Marks the paper parsed/failed."""
+                  ocr: OCREngine | None = None, job_id: int | None = None) -> int:
+    """Returns number of questions added. Each exam is saved as it finishes, so one bad exam in a
+    booklet doesn't lose the rest. Marks the paper parsed/failed and reports progress on the job."""
     llm = llm or get_llm()
     ocr = ocr or get_engine()
     paper = db.get(Paper, paper_id)
     paper.status, paper.error = "processing", ""
-    # reprocessing starts clean; questions a reviewer already decided on are kept
-    db.execute(delete(Question).where(Question.paper_id == paper.id, Question.status == "pending"))
     db.commit()
     try:
         out_dir = Path(get_settings().upload_dir) / "pages" / str(paper.id)
@@ -282,19 +324,35 @@ def process_paper(db: Session, paper_id: int, llm: LLM | None = None,
     except Exception as e:  # keep the paper visible to admins with the reason
         return _fail(db, paper_id, e)
 
-    total, errors = 0, []
+    job = db.get(Job, job_id) if job_id else None
+    if job:
+        job.total_exams = len(exams)
+        db.commit()
+    total, skipped_total, errors = 0, 0, []
     for i, exam in enumerate(exams, start=1):
+        if job:
+            db.refresh(job)
+            if job.status == "cancelled":
+                break
+        added = skipped = 0
         try:
-            total += _ingest_exam(db, db.get(Paper, paper_id), exam, llm, ocr)
+            added, skipped = _ingest_exam(db, paper_id, exam, llm, ocr)
             db.commit()
         except Exception as e:
             db.rollback()
             errors.append((i, e))
-    if errors and not total:
+        total, skipped_total = total + added, skipped_total + skipped
+        if job:
+            job.done_exams, job.added, job.skipped = i, total, skipped_total
+            db.commit()
+    message = "; ".join(f"exam {i} ({exams[i - 1].term or '?'}): {e}" for i, e in errors)[:1000]
+    if job and message:
+        job.error = message
+        db.commit()
+    if errors and not total and not skipped_total:
         return _fail(db, paper_id, errors[0][1])
     paper = db.get(Paper, paper_id)
-    paper.status = "parsed"
-    paper.error = "; ".join(f"exam {i} ({exams[i - 1].term or '?'}): {e}" for i, e in errors)[:1000]
+    paper.status, paper.error = "parsed", message
     db.commit()
     return total
 

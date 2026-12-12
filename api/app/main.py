@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import models  # noqa: F401  (registers tables)
+from . import jobs, models  # noqa: F401  (models registers tables)
 from .config import get_settings
 from .db import Base, engine
 from .routers import (
@@ -24,6 +24,7 @@ from .routers import (
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)  # base build; add Alembic migrations before launch
+    jobs.resume_interrupted()
     yield
 
 

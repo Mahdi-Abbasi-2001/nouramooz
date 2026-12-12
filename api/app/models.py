@@ -273,3 +273,19 @@ class AssignmentAttempt(Base):
     assignment_id: Mapped[int] = mapped_column(ForeignKey("assignment.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
     attempt_id: Mapped[int] = mapped_column(ForeignKey("exam_attempt.id"))
+
+
+class Job(Base):
+    """Parsing one uploaded file in the background, with progress the admin can follow."""
+    __tablename__ = "job"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("paper.id"), index=True)
+    file_name: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(10), default="queued")  # queued|running|done|failed|cancelled
+    total_exams: Mapped[int] = mapped_column(Integer, default=0)
+    done_exams: Mapped[int] = mapped_column(Integer, default=0)
+    added: Mapped[int] = mapped_column(Integer, default=0)
+    skipped: Mapped[int] = mapped_column(Integer, default=0)  # already in the bank
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
