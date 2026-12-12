@@ -20,7 +20,8 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
     const t = setInterval(() => { if (!document.hidden) reload(); }, 10000);
     return () => clearInterval(t);
   }, [reload]);
-  if (error) return <main>{/not found/i.test(error) ? <StateBlock icon="?" title="این گروه در دسترس نیست"><a className="btn" href="/groups">گروه‌ها</a></StateBlock> : <ErrorState error={error} retry={reload} />}</main>;
+  // a failed background refresh keeps the page; losing access still replaces it
+  if (error && (!g || /not found/i.test(error))) return <main>{/not found/i.test(error) ? <StateBlock icon="?" title="این گروه در دسترس نیست"><a className="btn" href="/groups">گروه‌ها</a></StateBlock> : <ErrorState error={error} retry={reload} />}</main>;
   if (!g) return <main><Loading /></main>;
   async function send(e: React.FormEvent) {
     e.preventDefault(); setMsg("");
