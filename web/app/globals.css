@@ -86,3 +86,6 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .qlist { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow-y: auto; }
 .qlist button { display: flex; justify-content: space-between; gap: 6px; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px 10px; cursor: pointer; }
 .qlist button.on { border-color: var(--accent); background: var(--soft); }
+.plan-item { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.plan-item summary { cursor: pointer; }
+.plan-item details p { margin: 4px 0 0; }

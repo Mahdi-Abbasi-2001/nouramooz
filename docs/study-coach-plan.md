@@ -1,4 +1,4 @@
-# Study coach: plan (not built)
+# Study coach: plan (phase 1 built, the agent is not)
 
 ## What it does
 Each day the coach decides what one student should do for each course, prepares it, explains why, and adjusts
@@ -8,7 +8,9 @@ fixed AI steps in the ingestion pipeline.
 Example, shown on the course dashboard and sent in Bale:
 > امروز ۱۵ دقیقه: ۶ کارت مرور، سپس ۵ سؤال از «حروف اضافه». چرا؟ این مبحث در هر ۴ ترم آمده و دقت تو در آن ۴۵٪ است.
 
-## Phase 1: rule-based plan (no LLM, build first)
+## Phase 1: rule-based plan (no LLM) — BUILT
+Code: `api/app/coach.py`, `api/app/routers/coach.py`, `web/components/coach.tsx`. Includes the dashboard card,
+skip/done, and the minutes-per-day setting from Phase 3; Bale delivery is not built.
 - Priority per topic = share of terms it appeared in × (1 − student's accuracy; 0.5 if never answered).
 - Daily plan = due FSRS cards first, then questions from the top topics, within the student's minutes per day;
   in the last 3 days before the exam, only the most frequent topics and missed questions.

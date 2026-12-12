@@ -194,3 +194,22 @@ class BookChunk(Base):
     page: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+
+
+class CoachSetting(Base):
+    __tablename__ = "coach_setting"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
+    minutes: Mapped[int] = mapped_column(Integer, default=15)
+
+
+class StudyPlan(Base):
+    """One plan per student, course and day. `items` holds what to do and why."""
+    __tablename__ = "study_plan"
+    __table_args__ = (UniqueConstraint("user_id", "course_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"))
+    day: Mapped[str] = mapped_column(String(10))  # Tehran date, YYYY-MM-DD
+    source: Mapped[str] = mapped_column(String(10), default="rules")  # rules | agent (later)
+    items: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

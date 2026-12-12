@@ -5,7 +5,10 @@ import { ErrorState, Explanation, Loading, Meter, Option, StateBlock, useLoad } 
 import { fa, faDate } from "@/lib/format";
 
 export default function Review() {
-  const { data, error, reload } = useLoad(() => api("/review/queue"), []);
+  const { data, error, reload } = useLoad(() => {
+    const course = Number(new URLSearchParams(location.search).get("course"));
+    return api(course ? `/review/queue?course_id=${course}&limit=100` : "/review/queue");
+  }, []);
   const [i, setI] = useState(0);
   const [fb, setFb] = useState<any>(null);
   const [chosen, setChosen] = useState<number | null>(null);

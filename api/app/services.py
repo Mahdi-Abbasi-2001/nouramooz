@@ -123,6 +123,30 @@ def upsert_card(db: Session, user_id: int, q: Question, correct: bool) -> Review
     return card
 
 
+def user_cards(db: Session, user_id: int, course_id: int) -> dict[int, ReviewCard]:
+    return {c.question_id: c for c in db.scalars(select(ReviewCard).where(
+        ReviewCard.user_id == user_id, ReviewCard.course_id == course_id))}
+
+
+def latest_answers(db: Session, user_id: int, course_id: int,
+                   ids: set[int]) -> dict[int, tuple[datetime, bool]]:
+    """question_id -> (when, was it correct) from exams and daily review, newest wins."""
+    latest: dict[int, tuple[datetime, bool]] = {}
+    for a in db.scalars(select(Answer).join(ExamAttempt, ExamAttempt.id == Answer.attempt_id)
+                        .where(ExamAttempt.user_id == user_id, ExamAttempt.course_id == course_id,
+                               Answer.chosen_index.is_not(None))):
+        when = aware(a.answered_at)
+        if a.question_id in ids and (a.question_id not in latest or when >= latest[a.question_id][0]):
+            latest[a.question_id] = (when, a.is_correct)
+    for qid, c in user_cards(db, user_id, course_id).items():  # daily-review answers live on the card
+        state = c.fsrs_state or {}
+        if qid in ids and "last_correct" in state and state.get("last_review"):
+            when = aware(datetime.fromisoformat(state["last_review"]))
+            if qid not in latest or when >= latest[qid][0]:
+                latest[qid] = (when, state["last_correct"])
+    return latest
+
+
 GUESS = 0.25  # chance of getting an unseen four-option question right
 
 
@@ -135,22 +159,8 @@ def readiness(db: Session, user_id: int, course_id: int, at: datetime | None = N
     """
     at = at or datetime.now(timezone.utc)
     qs = db.scalars(approved(course_id)).all()
-    ids = {q.id for q in qs}
-    latest: dict[int, tuple[datetime, bool]] = {}
-    for a in db.scalars(select(Answer).join(ExamAttempt, ExamAttempt.id == Answer.attempt_id)
-                        .where(ExamAttempt.user_id == user_id, ExamAttempt.course_id == course_id,
-                               Answer.chosen_index.is_not(None))):
-        when = aware(a.answered_at)
-        if a.question_id in ids and (a.question_id not in latest or when >= latest[a.question_id][0]):
-            latest[a.question_id] = (when, a.is_correct)
-    cards = {c.question_id: c for c in db.scalars(select(ReviewCard).where(
-        ReviewCard.user_id == user_id, ReviewCard.course_id == course_id))}
-    for qid, c in cards.items():  # answers given in daily review live on the card
-        state = c.fsrs_state or {}
-        if qid in ids and "last_correct" in state and state.get("last_review"):
-            when = aware(datetime.fromisoformat(state["last_review"]))
-            if qid not in latest or when >= latest[qid][0]:
-                latest[qid] = (when, state["last_correct"])
+    latest = latest_answers(db, user_id, course_id, {q.id for q in qs})
+    cards = user_cards(db, user_id, course_id)
     if not latest:
         return None
 

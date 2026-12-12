@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { startExam } from "@/lib/exam";
 import { ErrorState, Heatmap, Loading, Meter, Ring, StateBlock, useLoad } from "@/components/ui";
 import { fa, faDate, pct } from "@/lib/format";
+import { CoachCard } from "@/components/coach";
 
 export default function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number(use(params).id);
@@ -42,6 +43,7 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
       <div className="stack">
         <div className="row"><h1>{course?.title}</h1>{progress.days_left != null && <span className="pill">{fa(progress.days_left)} روز تا امتحان</span>}</div>
         {msg && <p role="status">{msg}</p>}
+        <CoachCard courseId={id} />
         <div className="cols">
           <div className="stack">
             <section className="card">
