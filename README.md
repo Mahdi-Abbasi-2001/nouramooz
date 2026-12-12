@@ -4,8 +4,8 @@ AI study companion for Payame Noor University students: turns past exam papers i
 shows which topics and questions repeat, builds PNU-style mock exams, explains mistakes with textbook page
 citations, and schedules spaced review (FSRS). Web app + Bale bot.
 
-Status: **base complete, minimal UI** (stage A). The UI/UX will be redesigned (stage B) and then implemented (stage C).
-See `docs/design-pack.md` for the screens, flows and API contract to design against.
+Status: **base complete with the "Calm study" design** (`docs/design/`). Study coach planned, not built (`docs/study-coach-plan.md`).
+See `docs/design/handoff.md` for the design tokens and `docs/design-pack.md` for the screens and flows.
 
 ## Run locally (no Docker, no LLM key needed for the demo)
 

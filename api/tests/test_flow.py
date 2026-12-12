@@ -172,3 +172,22 @@ def test_editing_question_text_then_finalize_does_not_crash(client, admin, fresh
     assert r.status_code == 200 and r.json()["repeat_group_id"] is None
     r = client.post(f"/admin/courses/{cid}/finalize", headers=admin)
     assert r.status_code == 200, r.text
+
+
+def test_design_data_per_term_counts_drafts_and_report_text(client, admin, student, fresh_db):
+    FakeLLM.papers = {"A": paper("14021", OTHER)}
+    FakeLLM.term_a_images.clear()
+    cid = setup_course(client, admin)
+    upload(client, admin, 10, "A", "14021")
+    for q in client.get("/admin/questions", headers=admin).json():
+        client.patch(f"/admin/questions/{q['id']}", headers=admin, json={"status": "approved"})
+    tm = client.get(f"/courses/{cid}/topic-map", headers=student).json()
+    assert tm["topics"][0]["per_term"] == {"14021": 2}
+
+    client.post(f"/admin/courses/{cid}/explanations", headers=admin)
+    drafts = client.get("/admin/explanations", headers=admin).json()
+    assert len(drafts) == 2 and drafts[0]["question_text"] and drafts[0]["status"] == "draft"
+    assert client.get("/admin/explanations", headers=student).status_code == 403
+
+    client.post(f"/questions/{drafts[0]['question_id']}/report", headers=student, json={"reason": "غلط"})
+    assert client.get("/admin/reports", headers=admin).json()[0]["question_text"] == drafts[0]["question_text"]

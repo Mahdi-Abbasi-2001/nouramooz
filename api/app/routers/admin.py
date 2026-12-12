@@ -175,6 +175,15 @@ def make_explanations(course_id: int):
     return {"queued": True}
 
 
+@router.get("/explanations")
+def list_explanations(status: str = "draft", limit: int = 50, db: Session = Depends(get_db)):
+    rows = db.scalars(select(Explanation).where(Explanation.status == status)
+                      .order_by(Explanation.id).limit(limit))
+    return [{"question_id": e.question_id, "question_text": e.question.text,
+             "options": e.question.options, "correct_index": e.question.correct_index,
+             "text": e.text, "citation": e.citation, "status": e.status} for e in rows]
+
+
 @router.patch("/explanations/{question_id}")
 def set_explanation(question_id: int, status: str, text: str | None = None,
                     db: Session = Depends(get_db)):
@@ -191,7 +200,12 @@ def set_explanation(question_id: int, status: str, text: str | None = None,
 @router.get("/reports")
 def reports(resolved: bool = False, db: Session = Depends(get_db)):
     rows = db.scalars(select(QuestionReport).where(QuestionReport.resolved == resolved).limit(100))
-    return [{"id": r.id, "question_id": r.question_id, "reason": r.reason} for r in rows]
+    out = []
+    for r in rows:
+        q = db.get(Question, r.question_id)
+        out.append({"id": r.id, "question_id": r.question_id, "reason": r.reason,
+                    "question_text": q.text if q else ""})
+    return out
 
 
 @router.post("/reports/{report_id}/resolve")

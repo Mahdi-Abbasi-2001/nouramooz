@@ -1,80 +1,83 @@
 "use client";
-import { use, useEffect, useState } from "react";
+import { use, useState } from "react";
 import { api } from "@/lib/api";
+import { startExam } from "@/lib/exam";
+import { ErrorState, Heatmap, Loading, Meter, Ring, StateBlock, useLoad } from "@/components/ui";
+import { fa, faDate, pct } from "@/lib/format";
 
 export default function CoursePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const [map, setMap] = useState<any>(null);
-  const [topics, setTopics] = useState<any[]>([]);
-  const [progress, setProgress] = useState<any>(null);
-  const [questions, setQuestions] = useState<any[]>([]);
-  const [topicId, setTopicId] = useState("");
-  const [repeatedOnly, setRepeatedOnly] = useState(false);
-  const [examDate, setExamDate] = useState("");
+  const id = Number(use(params).id);
   const [msg, setMsg] = useState("");
-  const [title, setTitle] = useState("");
-
-  useEffect(() => {
-    api("/courses").then((cs: any[]) => setTitle(cs.find(c => String(c.id) === id)?.title || ""));
-    api(`/courses/${id}/topic-map`).then(setMap);
-    api(`/courses/${id}/topics`).then(setTopics);
-    api(`/review/progress/${id}`).then(setProgress);
+  const [date, setDate] = useState("");
+  const { data, error, reload } = useLoad(async () => {
+    const [courses, map, progress] = await Promise.all([api("/courses"), api(`/courses/${id}/topic-map`), api(`/review/progress/${id}`)]);
+    return { course: courses.find((c: any) => c.id === id), map, progress };
   }, [id]);
-  useEffect(() => {
-    const q = new URLSearchParams({ repeated_only: String(repeatedOnly) });
-    if (topicId) q.set("topic_id", topicId);
-    api(`/courses/${id}/questions?${q}`).then(setQuestions);
-  }, [id, topicId, repeatedOnly]);
+  if (error) return <main><ErrorState error={error} retry={reload} /></main>;
+  if (!data) return <main><Loading /></main>;
+  const { course, map, progress } = data;
 
-  async function start(kind: string, extra: object = {}) {
-    try {
-      const r = await api("/exams", { body: { course_id: Number(id), kind, ...extra } });
-      sessionStorage.setItem(`exam-${r.attempt_id}`, JSON.stringify(r));
-      location.href = `/exam/${r.attempt_id}`;
-    } catch (e: any) { setMsg(e.message); }
+  async function start(kind: "mock" | "quick" | "practice", extra: object = {}) {
+    setMsg("");
+    try { await startExam(id, kind, extra); } catch (e: any) { setMsg(e.message); }
   }
-  async function enroll() {
-    await api(`/courses/${id}/enroll`, { body: { exam_date: examDate ? new Date(examDate).toISOString() : null } });
-    setMsg("ذخیره شد"); setProgress(await api(`/review/progress/${id}`));
+  async function saveDate(e: React.FormEvent) {
+    e.preventDefault();
+    try { await api(`/courses/${id}/enroll`, { body: { exam_date: new Date(date).toISOString() } }); setMsg("تاریخ امتحان ذخیره شد"); reload(); }
+    catch (err: any) { setMsg(err.message); }
   }
-  const pct = (x: number | null) => x == null ? "—" : `${Math.round(x * 100)}٪`;
+  const forecast = progress.readiness_on_exam_day ?? progress.readiness_today;
 
+  if (map.total_questions === 0) return (
+    <main>
+      <h1>{course?.title}</h1>
+      <StateBlock icon="?" title="هنوز سؤالی نیست">
+        <p className="muted">برای این درس نمونه سوال تأییدشده‌ای نداریم. اولین نفر باش.</p>
+        <a className="btn" href="/submit">ارسال نمونه سوال</a><a className="btn ghost" href="/">بازگشت به درس‌ها</a>
+      </StateBlock>
+    </main>
+  );
   return (
     <main>
-      <h1>{title || `درس ${id}`}</h1>
-      {msg && <p>{msg}</p>}
-      <h2>آزمون</h2>
-      <button onClick={() => start("mock")}>آزمون شبیه‌سازی</button>{" "}
-      <button onClick={() => start("quick")}>آزمون سریع (۵ سؤال)</button>{" "}
-      <button onClick={() => start("practice", { repeated_only: true })}>تمرین سؤال‌های تکراری</button>
-
-      <h2>تاریخ امتحان و آمادگی</h2>
-      <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)} />
-      <button onClick={enroll}>ذخیره</button>
-      {progress && <ul>
-        <li>روز مانده تا امتحان: {progress.days_left ?? "—"}</li>
-        <li>کارت‌های مرور امروز: {progress.due_cards}</li>
-        <li>آمادگی امروز: {pct(progress.readiness_today)}</li>
-        <li>آمادگی در روز امتحان: {pct(progress.readiness_on_exam_day)}</li>
-        <li>مباحث ضعیف: {progress.weak_topics.map((t: any) => `${t.topic} (${pct(t.accuracy)})`).join("، ") || "—"}</li>
-      </ul>}
-
-      <h2>نقشه مباحث پرتکرار</h2>
-      {map && <>
-        <p>{map.total_questions} سؤال از {map.terms.length} ترم، نرخ تکرار: {pct(map.repetition_rate)}</p>
-        <table border={1} cellPadding={4}><thead><tr><th>مبحث</th><th>فصل</th><th>تعداد سؤال</th><th>حضور در ترم‌ها</th></tr></thead>
-          <tbody>{map.topics.map((t: any, i: number) => (
-            <tr key={i}><td>{t.title}</td><td>{t.chapter}</td><td>{t.question_count}</td>
-              <td><progress value={t.share_of_terms} max={1} /> {pct(t.share_of_terms)}</td></tr>))}</tbody></table>
-      </>}
-
-      <h2>بانک سؤال</h2>
-      <select value={topicId} onChange={e => setTopicId(e.target.value)}>
-        <option value="">همه مباحث</option>{topics.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-      </select>{" "}
-      <label><input type="checkbox" checked={repeatedOnly} onChange={e => setRepeatedOnly(e.target.checked)} /> فقط تکراری‌ها</label>
-      <ol>{questions.map(q => (
-        <li key={q.id}>{q.text} <small>(ترم {q.term}{q.repeat_count > 1 ? `، در ${q.repeat_count} ترم آمده` : ""})</small></li>))}</ol>
+      <div className="stack">
+        <div className="row"><h1>{course?.title}</h1>{progress.days_left != null && <span className="pill">{fa(progress.days_left)} روز تا امتحان</span>}</div>
+        {msg && <p role="status">{msg}</p>}
+        <div className="cols">
+          <div className="stack">
+            <section className="card">
+              <div className="row"><h2>مباحث پرتکرار</h2><span className="pill">تکرار {pct(map.repetition_rate)}</span></div>
+              <p className="muted">هر دایره یک ترم است و عدد داخل آن، تعداد سؤال‌هاست. برای تمرین، نام مبحث را بزن.</p>
+              <Heatmap map={map} onTopic={topicId => start("practice", { topic_id: topicId })} />
+              <button className="btn ghost" onClick={() => start("practice", { repeated_only: true })}>تمرین سؤال‌های تکراری</button>
+              <a href={`/courses/${id}/questions`}>بانک سؤال ({fa(map.total_questions)})</a>
+            </section>
+          </div>
+          <div className="stack">
+            <section className="card">
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <Ring value={forecast} />
+                <div>
+                  <b>{progress.readiness_on_exam_day != null ? "آمادگی در روز امتحان" : "آمادگی امروز"}</b>
+                  <div className="muted">{forecast == null ? "بعد از اولین آزمون نمایش داده می‌شود" : "بر اساس کارت‌های مرور تو"}</div>
+                  <div className="muted">{fa(progress.due_cards)} کارت برای مرور امروز</div>
+                </div>
+              </div>
+              <button className="btn" onClick={() => start("mock")}>شروع آزمون شبیه‌سازی</button>
+              <button className="btn ghost" onClick={() => start("quick")}>آزمون سریع ۵ سؤالی</button>
+              <a className="btn ghost" href="/review">مرور امروز</a>
+            </section>
+            <form className="card" onSubmit={saveDate}>
+              <b>تاریخ امتحان</b>
+              {course?.exam_date && <span className="muted">{faDate(course.exam_date)}</span>}
+              <div className="row inline"><input type="date" aria-label="تاریخ امتحان" value={date} onChange={e => setDate(e.target.value)} required /><button className="btn small">ذخیره</button></div>
+            </form>
+            {progress.weak_topics.length > 0 && <section className="card">
+              <b>مباحثی که تمرین لازم دارند</b>
+              {progress.weak_topics.slice(0, 3).map((t: any) => <div key={t.topic}><div className="row"><span>{t.topic}</span><span className="muted">{pct(t.accuracy)}</span></div><Meter value={t.accuracy} /></div>)}
+            </section>}
+          </div>
+        </div>
+      </div>
     </main>
   );
 }

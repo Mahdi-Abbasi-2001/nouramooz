@@ -42,7 +42,10 @@ def topic_map(db: Session, course_id: int) -> dict:
     topics = {t.id: t for t in db.scalars(select(Topic).where(Topic.course_id == course_id))}
     per_topic_terms: dict[int | None, set[str]] = defaultdict(set)
     per_topic_count: dict[int | None, int] = defaultdict(int)
+    per_term: dict[int | None, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for q in qs:
+        if q.term:
+            per_term[q.topic_id][q.term] += 1
         per_topic_terms[q.topic_id].add(q.term)
         per_topic_count[q.topic_id] += 1
     rows = []
@@ -51,6 +54,7 @@ def topic_map(db: Session, course_id: int) -> dict:
         rows.append({
             "topic_id": tid, "title": t.title if t else "بدون مبحث", "chapter": t.chapter if t else "",
             "question_count": count, "terms_present": len(per_topic_terms[tid]),
+            "per_term": dict(per_term[tid]),
             "share_of_terms": round(len(per_topic_terms[tid]) / len(terms), 2) if terms else 0,
         })
     rows.sort(key=lambda r: (r["share_of_terms"], r["question_count"]), reverse=True)

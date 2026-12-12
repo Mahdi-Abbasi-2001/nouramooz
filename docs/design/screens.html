@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صفحه‌های نورآموز</title>
+<meta name="claude:search" content="Mockups of the remaining screens of Nouramooz, a Persian right-to-left exam study app, in its calm sea blue style. Login, course list, topic map, question bank, paper upload, empty, loading, offline and error states, and desktop admin pages.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Vazirmatn:wght@400;500;700;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root { --bg:#f4f8fb; --surface:#ffffff; --ink:#172733; --muted:#586a78; --line:#d5e1ea; --accent:#3c96c8; --accent-ink:#216a93; --soft:#e0eff8; --on:#ffffff;
+  --good:#2f8f5b; --good-soft:#dff2e6; --bad:#b8473c; --bad-soft:#f8e3e0; --heat0:#e8eff5; --heat1:#cce5f3; --heat2:#8ec3e1; --heat3:#3c96c8;
+  --pg:#ffffff; --pg-ink:#14181f; --pg-muted:#5b6573; --pg-line:#d9dee5; color-scheme: light; }
+:root[data-mode="dark"] { --bg:#0d171f; --surface:#15232e; --ink:#e3edf4; --muted:#97adbd; --line:#243a4b; --accent-ink:#8cc6e8; --soft:#15334a; --on:#06151f;
+  --good:#5fcf8f; --good-soft:#173a29; --bad:#ef8b7e; --bad-soft:#40201c; --heat0:#172530; --heat1:#1b3b54; --heat2:#2a6a92;
+  --pg:#0e1116; --pg-ink:#e8ecf2; --pg-muted:#9aa5b4; --pg-line:#252c37; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--pg); color:var(--pg-ink); font-family:Inter,system-ui,sans-serif; line-height:1.6; }
+.wrap { max-width:1240px; margin:0 auto; padding:24px 16px 56px; }
+h1 { margin:0 0 6px; font-size:clamp(1.5rem,4vw,2.1rem); }
+h2 { margin:40px 0 16px; font-size:1.3rem; }
+p.lead { margin:0 0 12px; color:var(--pg-muted); max-width:70ch; }
+#themeBtn { font:inherit; border:1px solid var(--pg-line); background:transparent; color:inherit; border-radius:999px; padding:4px 14px; cursor:pointer; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:24px; align-items:start; }
+figure { margin:0; min-width:0; }
+figcaption { font-size:.82rem; color:var(--pg-muted); text-align:center; margin-top:8px; }
+.phone { max-width:300px; margin:0 auto; border:1px solid var(--pg-line); border-radius:28px; padding:8px; }
+.scr { direction:rtl; background:var(--bg); color:var(--ink); border-radius:20px; padding:16px; min-height:540px; display:flex; flex-direction:column; gap:12px; font:14px/1.7 Vazirmatn,sans-serif; }
+.scr h3 { margin:0; font:700 24px/1.3 "Markazi Text",serif; }
+.wide-wrap { overflow-x:auto; margin-bottom:8px; }
+.wide { min-width:880px; border:1px solid var(--pg-line); border-radius:14px; padding:8px; }
+.wide .scr { min-height:0; display:grid; grid-template-columns:170px minmax(0,1fr); gap:18px; align-items:start; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:14px 16px; display:grid; gap:8px; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.muted { color:var(--muted); font-size:12px; }
+.pill { font-size:11px; font-weight:700; padding:1px 10px; border-radius:99px; background:var(--soft); color:var(--accent-ink); white-space:nowrap; }
+.pill.ok { background:var(--good-soft); color:var(--good); } .pill.no { background:var(--bad-soft); color:var(--bad); }
+.btn { font:700 14px Vazirmatn,sans-serif; border:0; border-radius:999px; padding:11px 16px; background:var(--accent); color:var(--on); text-align:center; cursor:pointer; }
+.btn.ghost { background:var(--surface); color:var(--accent-ink); border:1px solid var(--accent); }
+.field { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:11px 14px; }
+.meter { height:10px; border-radius:99px; background:var(--soft); overflow:hidden; } .meter i { display:block; height:100%; background:var(--accent); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; } .chips span { border:1px solid var(--line); background:var(--surface); border-radius:99px; padding:2px 12px; font-size:12px; }
+.chips span.on { background:var(--accent); border-color:var(--accent); color:var(--on); }
+.hm { display:grid; grid-template-columns:82px repeat(4,1fr); gap:6px 4px; align-items:center; font-size:12px; }
+.hm small { display:block; font-size:10px; color:var(--muted); line-height:1.3; }
+.hm b { justify-self:center; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:11px; background:var(--heat0); }
+.hm b.l1 { background:var(--heat1); } .hm b.l2 { background:var(--heat2); } .hm b.l3 { background:var(--heat3); color:#06151f; }
+.state { flex:1; display:grid; place-content:center; justify-items:center; gap:10px; text-align:center; padding:0 8px; }
+.dot { width:76px; height:76px; border-radius:50%; background:var(--soft); color:var(--accent-ink); display:grid; place-items:center; font-size:30px; }
+.sk { border-radius:14px; background:var(--heat0); }
+.code { display:flex; gap:8px; direction:ltr; justify-content:center; } .code span { width:40px; height:48px; display:grid; place-items:center; font-size:20px; }
+.side { display:grid; gap:4px; } .side b { font:700 20px "Markazi Text",serif; } .side span { padding:7px 10px; border-radius:10px; color:var(--muted); } .side span.on { background:var(--soft); color:var(--accent-ink); font-weight:700; }
+.main { display:grid; gap:14px; min-width:0; }
+table { width:100%; border-collapse:collapse; font-size:13px; } th,td { text-align:right; padding:8px 6px; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:500; font-size:11px; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; } .kpis .card b { font:700 30px/1.1 "Markazi Text",serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Nouramooz: the remaining screens</h1>
+  <p class="lead">Calm study style, sea blue #3c96c8 on #f4f8fb. All names and numbers are sample data. The dashboard, exam, result, review card and admin question review are on the design directions page.</p>
+  <button id="themeBtn" type="button">Toggle dark mode</button>
+  <h2>Student screens</h2><div class="grid" id="student"></div>
+  <h2>States</h2><div class="grid" id="states"></div>
+  <h2>Admin, desktop</h2><p class="lead">On a narrow window, scroll these sideways.</p><div id="admin"></div>
+</div>
+<script>
+const fa = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const phone = (cap, html) => `<figure><div class="phone"><div class="scr">${html}</div></div><figcaption>${cap}</figcaption></figure>`;
+const head = (t, extra = "") => `<div class="row"><h3>${t}</h3>${extra}</div>`;
+const state = (icon, title, text, btn, btn2) => `<div class="state"><div class="dot" aria-hidden="true">${icon}</div><h3>${title}</h3><div class="muted" style="font-size:13px">${text}</div>${btn ? `<div class="btn">${btn}</div>` : ""}${btn2 ? `<div class="btn ghost">${btn2}</div>` : ""}</div>`;
+const course = (t, q, d, p) => `<div class="card"><div class="row"><b>${t}</b>${d ? `<span class="pill">${fa(d)} روز تا امتحان</span>` : ""}</div><div class="muted">${fa(q)} سؤال</div>${p ? "" : `<div class="btn ghost">افزودن به درس‌های من</div>`}</div>`;
+const hmData = [["زمان‌ها",[2,3,2,3]],["حروف اضافه",[1,2,1,2]],["درک مطلب",[2,2,3,2]],["واژگان فصل ۳",[1,0,1,1]],["مجهول",[0,1,0,1]],["جمله شرطی",[0,0,1,0]]];
+const heat = `<div class="hm"><span></span>${["14021","14022","14031","14032"].map(t => `<span class="muted" style="text-align:center;font-size:10px">${fa(t)}</span>`).join("")}${hmData.map(([n,c]) => `<span>${n}<small>${fa(c.filter(Boolean).length)} از ${fa(4)} ترم</small></span>${c.map(v => `<b class="l${Math.min(v,3)}">${v ? fa(v) : ""}</b>`).join("")}`).join("")}</div>`;
+const q = (text, term, n) => `<div class="card"><bdi dir="ltr" style="font-weight:700">${text}</bdi><div class="row"><span class="muted">ترم ${fa(term)}</span>${n > 1 ? `<span class="pill">در ${fa(n)} ترم آمده</span>` : ""}</div></div>`;
+
+document.getElementById("student").innerHTML = [
+  phone("Login: mobile number", `<div class="state"><div class="dot" aria-hidden="true">☀</div><h3 style="font-size:36px">نورآموز</h3><div class="muted">سؤال‌های پرتکرار امتحانت را بشناس</div></div><div class="muted">شماره موبایل</div><div class="field" style="direction:ltr;text-align:center">0912 345 6789</div><div class="btn">دریافت کد ورود</div>`),
+  phone("Login: code", `<div class="state"><h3>کد را وارد کن</h3><div class="muted">کد ۵ رقمی به <bdi dir="ltr">0912 345 6789</bdi> پیامک شد</div><div class="code">${[1,2,3,"",""].map(x => `<span class="field">${x === "" ? "" : fa(x)}</span>`).join("")}</div><div class="muted">ارسال دوباره تا ۰:۴۵</div></div><div class="btn">ورود</div><div class="btn ghost">تغییر شماره</div>`),
+  phone("Course list", head("درس‌های من") + course("زبان عمومی", 420, 12, 1) + course("اندیشه اسلامی ۱", 310, 19, 1) + `<div class="muted">درس‌های دیگر</div>` + course("آمار و احتمال", 275, 0, 0) + `<div class="btn ghost">ارسال نمونه سوال</div>`),
+  phone("Topic map", head("مباحث پرتکرار", `<span class="pill">تکرار ${fa(62)}٪</span>`) + `<div class="muted">عدد هر دایره، تعداد سؤال آن ترم است</div><div class="card">${heat}</div><div class="btn">تمرین سؤال‌های تکراری</div>`),
+  phone("Question bank", head("بانک سؤال") + `<div class="chips"><span class="on">همه</span><span>زمان‌ها</span><span>حروف اضافه</span><span>فقط تکراری‌ها</span></div>` + q("She ___ here since 2020.", 14031, 3) + q("I am interested ___ music.", 14022, 2) + q("Yesterday he ___ to the market.", 14022, 1)),
+  phone("Question detail and report", `<div class="muted">بازگشت به بانک سؤال</div><div class="card"><bdi dir="ltr" style="font-weight:700">She ___ here since 2020.</bdi><bdi class="field" dir="ltr">lives</bdi><bdi class="field" dir="ltr" style="border-color:var(--good);background:var(--good-soft)">has lived ✓</bdi><bdi class="field" dir="ltr">lived</bdi><bdi class="field" dir="ltr">is living</bdi></div><div class="card"><div>از since برای حال کامل استفاده می‌شود: have/has + اسم مفعول.</div><span class="pill" style="justify-self:start">کتاب درسی، ص ${fa(21)}</span></div><div class="card"><b>اشتباهی دیدی؟</b><div class="field muted">توضیح کوتاه…</div><div class="btn ghost">گزارش اشتباه</div></div>`),
+  phone("Submit a past paper", head("ارسال نمونه سوال") + `<div class="muted">بعد از تأیید، به بانک سؤال همه اضافه می‌شود.</div><div class="card" style="border-style:dashed;justify-items:center;text-align:center;padding:28px"><div class="dot" aria-hidden="true">+</div><b>عکس یا PDF را انتخاب کن</b></div><div class="field">درس: زبان عمومی ▾</div><div class="field">ترم: ${fa(14031)}</div><div class="btn">ارسال</div>`),
+  phone("Connect Bale", head("اتصال به «بله»") + `<div class="card" style="text-align:center"><div class="muted">این کد را برای ربات نورآموز بفرست</div><h3 style="font-size:40px;direction:ltr">/start A1B2C3</h3><div class="btn ghost">کپی</div></div><div class="card"><b>در ربات می‌توانی</b><div>مرور روزانه</div><div>آزمون سریع ۵ سؤالی</div><div>ارسال عکس نمونه سوال</div></div>`)
+].join("");
+
+document.getElementById("states").innerHTML = [
+  phone("Loading", `<div class="sk" style="height:30px;width:55%"></div><div class="sk" style="height:110px"></div><div class="sk" style="height:220px"></div><div class="sk" style="height:44px;border-radius:99px"></div>`),
+  phone("Empty course", head("آمار و احتمال") + state("?", "هنوز سؤالی نیست", "برای این درس نمونه سوال تأیید‌شده‌ای نداریم. اولین نفر باش.", "ارسال نمونه سوال", "بازگشت به درس‌ها")),
+  phone("No cards due", head("مرور امروز") + state("✓", "همه را مرور کردی", "فردا دوباره سر بزن.", "آزمون سریع")),
+  phone("Upload received", state("✓", "دریافت شد", "نمونه سوال در صف بررسی است.", "بازگشت به درس‌ها", "ارسال یکی دیگر")),
+  phone("Offline", state("!", "اینترنت وصل نیست", "اتصال را بررسی کن و دوباره امتحان کن.", "تلاش دوباره")),
+  phone("Session expired", state("↻", "دوباره وارد شو", "برای امنیت حسابت، مدت ورود تمام شده است.", "ورود")),
+  phone("Exam: last minute", `<div class="row"><span class="pill no"><bdi dir="ltr">${fa("00:48")}</bdi></span><span class="muted">سؤال ${fa(28)} از ${fa(30)}</span></div><div class="meter"><i style="width:93%"></i></div><div class="card" style="border-color:var(--bad)">کمتر از یک دقیقه مانده. پاسخ‌هایت ذخیره شده‌اند.</div><div class="card"><bdi dir="ltr" style="font-weight:700">He arrived ___ Tehran last night.</bdi></div>${["at","on","to","in"].map(o => `<bdi class="field" dir="ltr">${o}</bdi>`).join("")}<div class="btn">پایان آزمون</div>`),
+  phone("Finished with no answers", state("…", "پاسخی ثبت نشد", "این آزمون نمره‌ای ندارد. هر وقت آماده بودی دوباره شروع کن.", "شروع دوباره", "بازگشت"))
+].join("");
+
+const side = on => `<div class="side"><b>مدیریت</b>${["آمار","درس‌ها و مباحث","نمونه سوال‌ها","بازبینی سؤال","توضیحات","گزارش‌ها"].map(x => `<span class="${x === on ? "on" : ""}">${x}</span>`).join("")}</div>`;
+const wide = (cap, on, html) => `<figure><div class="wide-wrap"><div class="wide"><div class="scr">${side(on)}<div class="main">${head(on)}${html}</div></div></div></div><figcaption>${cap}</figcaption></figure>`;
+const table = (h, rows) => `<div class="card"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const kpi = (v, l) => `<div class="card"><b>${fa(v)}</b><span class="muted">${l}</span></div>`;
+document.getElementById("admin").innerHTML = [
+  wide("Statistics", "آمار", `<div class="kpis">${kpi(128,"کاربر")}${kpi(64,"فعال در ۷ روز")}${kpi(41,"کاربر بازگشتی")}${kpi(312,"آزمون تمام‌شده")}</div>` + table(["درس","سؤال","ترم","نرخ تکرار"], [["زبان عمومی",fa(420),fa(8),fa(62)+"٪"],["اندیشه اسلامی ۱",fa(310),fa(6),fa(48)+"٪"]])),
+  wide("Courses and topics", "درس‌ها و مباحث", `<div class="card"><div class="row"><span class="field" style="flex:1">کد درس</span><span class="field" style="flex:2">عنوان</span><span class="btn">افزودن درس</span></div></div><div class="card"><b>زبان عمومی</b><div class="chips"><span>فصل ۱ · زمان‌ها</span><span>فصل ۲ · حروف اضافه</span><span>فصل ۳ · درک مطلب</span></div><div class="row"><span class="field" style="flex:2">مبحث جدید</span><span class="field" style="flex:1">فصل</span><span class="btn ghost">افزودن مبحث</span></div></div>`),
+  wide("Papers", "نمونه سوال‌ها", `<div class="card"><div class="row"><span class="field" style="flex:2">انتخاب فایل</span><span class="field" style="flex:1">درس ▾</span><span class="field" style="flex:1">ترم</span><span class="btn">بارگذاری</span></div></div>` + table(["شماره","ترم","وضعیت",""], [[fa(24),fa(14031),`<span class="pill ok">خوانده شد</span>`,""],[fa(23),fa(14022),`<span class="pill">در حال پردازش</span>`,""],[fa(22),fa(14022),`<span class="pill">ارسال دانشجو</span>`,`<span class="pill">پردازش کن</span>`],[fa(21),fa(14021),`<span class="pill no">ناموفق: تصویر خوانا نیست</span>`,`<span class="pill">تلاش دوباره</span>`]])),
+  wide("Explanation review (needs a new API endpoint to list drafts)", "توضیحات", `<div class="card"><bdi dir="ltr" style="font-weight:700">She ___ here since 2020.</bdi><div class="field">از since برای حال کامل استفاده می‌شود: have/has + اسم مفعول.</div><div class="row"><span class="pill">کتاب درسی، ص ${fa(21)}</span><span><span class="btn">تأیید</span> <span class="btn ghost">علامت‌گذاری</span></span></div></div>`),
+  wide("Reported mistakes", "گزارش‌ها", table(["سؤال","دلیل",""], [["#"+fa(41),"گزینه درست اشتباه است",`<span class="pill">بررسی شد</span>`],["#"+fa(12),"غلط تایپی در متن",`<span class="pill">بررسی شد</span>`]]))
+].join("");
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const r = document.documentElement;
+  r.dataset.mode = r.dataset.mode === "dark" ? "light" : "dark";
+});
+</script>
+</body>
+</html>

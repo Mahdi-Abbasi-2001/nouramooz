@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جهت‌های طراحی نورآموز</title>
+<meta name="claude:search" content="Three visual design directions for Nouramooz, a Persian right-to-left exam study app. Compare phone and desktop mockups of the dashboard with topic heatmap, exam, result, review card and admin question review, in light and dark mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Markazi+Text:wght@500;700&family=Vazirmatn:wght@400;500;700;800&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: neutral English review chrome (LTR) around three RTL phone mockups per direction. Each direction scopes its own tokens. */
+:root {
+  --pg-bg: #f4f5f7; --pg-ink: #14181f; --pg-muted: #5b6573; --pg-line: #d9dee5; --pg-surface: #ffffff; --pg-accent: #1f4fd8;
+  --font-ui: "Inter", system-ui, sans-serif;
+  color-scheme: light;
+}
+:root[data-mode="dark"] { --pg-bg: #0e1116; --pg-ink: #e8ecf2; --pg-muted: #9aa5b4; --pg-line: #252c37; --pg-surface: #161b23; --pg-accent: #7ea2ff; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--pg-bg); color: var(--pg-ink); font-family: var(--font-ui); line-height: 1.6; margin: 0; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 16px; }
+header.top { padding-block: 32px 8px; display: grid; gap: 10px; }
+header.top h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 0; line-height: 1.2; }
+header.top p { margin: 0; color: var(--pg-muted); max-width: 70ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.chip { font: inherit; font-size: .9rem; border: 1px solid var(--pg-line); background: var(--pg-surface); color: var(--pg-ink); border-radius: 999px; padding: 4px 14px; cursor: pointer; text-decoration: none; }
+.chip:hover { border-color: var(--pg-accent); }
+.chip:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
+section.dir { padding-block: 40px 8px; }
+section.dir h2 { margin: 0; font-size: 1.5rem; }
+.dir .tag { font-size: .8rem; font-weight: 600; color: var(--pg-accent); letter-spacing: .04em; text-transform: uppercase; }
+.dir .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 28px; margin: 10px 0 20px; color: var(--pg-muted); font-size: .95rem; max-width: 980px; }
+.dir .meta b { color: var(--pg-ink); }
+.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: start; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figcaption { font-size: .82rem; color: var(--pg-muted); text-align: center; }
+.phone { width: 100%; max-width: 300px; margin-inline: auto; border: 1px solid var(--pg-line); border-radius: 28px; padding: 8px; background: var(--pg-surface); }
+.screen { border-radius: 20px; overflow: hidden; direction: rtl; min-height: 560px; padding: 16px; display: grid; gap: 12px; align-content: start; font-size: 14px; line-height: 1.7; }
+/* ===== desktop frames ===== */
+.deskrow { display: grid; gap: 8px; margin-top: 24px; min-width: 0; }
+.desk-wrap { overflow-x: auto; }
+.desk { min-width: 900px; border: 1px solid var(--pg-line); border-radius: 14px; padding: 8px; background: var(--pg-surface); }
+.desk .screen { min-height: 0; border-radius: 10px; padding: 18px; }
+.shell { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: start; }
+.side { display: grid; gap: 4px; align-content: start; }
+.side b { font-family: var(--f-head); font-size: 20px; margin-bottom: 8px; }
+.side span { padding: 7px 10px; border-radius: 8px; color: var(--muted); }
+.side span.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.B .side span.on { border: 2.5px solid var(--line); background: var(--sun); color: #1b1340; box-shadow: 3px 3px 0 var(--line); }
+.cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.stack { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.desk .hm .hr { grid-template-columns: 110px repeat(4, minmax(0, 1fr)); }
+.desk .A .hc, .desk .A.screen .hc { width: 28px; height: 28px; }
+.kpis4 { grid-template-columns: repeat(4, 1fr) !important; }
+.adm { display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.qi { display: flex; justify-content: space-between; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; font-size: 12px; }
+.qi.on { border-color: var(--accent); background: var(--accent-soft); }
+.A .qi { border-radius: 14px; }
+.B .qi { border: 2.5px solid var(--line); border-radius: 10px; }
+.scan { background: #fdfcf8; color: #24211c; border: 1px solid var(--line); border-radius: 4px; padding: 20px; font-size: 12px; line-height: 2.3; }
+.scan mark { background: #ffe58a; color: inherit; }
+.field { border: 1px solid var(--line); background: var(--surface); padding: 8px 10px; border-radius: 8px; }
+.B .field { border: 2.5px solid var(--line); }
+/* ===== light directions D, E, F: one accent each ===== */
+.D { --bg:#ffffff; --surface:#ffffff; --ink:#161616; --muted:#6a6a6a; --line:#e3e3e3; --accent:#161616; --accent-soft:#f4f4f3; --on-accent:#ffffff; --mark:#ffe45c;
+  --good:#1f7a4d; --good-soft:#eaf6ef; --bad:#c23b2e; --bad-soft:#fcecea; --heat0:#f5f5f4; --heat1:#fff5bd; --heat2:#ffe45c; --heat3:#f7c600; --f-head:"Markazi Text",serif; --f-body:"Vazirmatn",sans-serif; }
+.E { --bg:#ffffff; --surface:#ffffff; --ink:#0d0e11; --muted:#6c707a; --line:#e6e8ed; --accent:#2545f0; --accent-soft:#eef1ff; --on-accent:#ffffff;
+  --good:#127a52; --good-soft:#e8f6f0; --bad:#c4362c; --bad-soft:#fcebe9; --heat0:#e6e8ed; --heat1:#a9b5fa; --heat2:#6075f5; --heat3:#2545f0; --f-head:"Vazirmatn",sans-serif; --f-body:"Vazirmatn",sans-serif; }
+.F { --bg:#fbfcfd; --surface:#ffffff; --ink:#23262d; --muted:#6d727d; --line:#eaecf0; --accent:#f2a21d; --accent-ink:#8a5600; --accent-soft:#fff4df; --on-accent:#231a05;
+  --good:#1e7d55; --good-soft:#e9f6f0; --bad:#c2483a; --bad-soft:#fbece9; --heat0:#f2f3f6; --heat1:#ffeac2; --heat2:#ffd374; --heat3:#f5a623; --f-head:"Vazirmatn",sans-serif; --f-body:"Vazirmatn",sans-serif; }
+:root[data-mode="dark"] .D { --bg:#121212; --surface:#171717; --ink:#f1f1ef; --muted:#a3a3a0; --line:#2e2e2c; --accent:#f1f1ef; --accent-soft:#222220; --on-accent:#121212; --mark:#6d5f00; --good:#5fce98; --good-soft:#14301f; --bad:#f08478; --bad-soft:#3a1d1a; --heat0:#1e1e1d; --heat1:#453c07; --heat2:#6d5f00; --heat3:#a68f00; }
+:root[data-mode="dark"] .E { --bg:#0d0e11; --surface:#121318; --ink:#eef0f5; --muted:#999ea9; --line:#262932; --accent:#8496ff; --accent-soft:#1a2045; --on-accent:#0b0e24; --good:#55cf9c; --good-soft:#123024; --bad:#f58478; --bad-soft:#3b1c1a; --heat0:#262932; --heat1:#38468f; --heat2:#5a6ddb; --heat3:#8496ff; }
+:root[data-mode="dark"] .F { --bg:#131417; --surface:#1a1c21; --ink:#eceef2; --muted:#9ca2ad; --line:#2b2e36; --accent:#ffb53d; --accent-ink:#ffca75; --accent-soft:#33270f; --on-accent:#1d1402; --good:#59cf9b; --good-soft:#123024; --bad:#f28a7d; --bad-soft:#3b1d1a; --heat0:#24262d; --heat1:#4a3710; --heat2:#8a6214; --heat3:#d69422; }
+
+/* D: paper and highlighter */
+.D h3 { font-size: 26px; font-weight: 700; }
+.D .card { border-top: 2px solid var(--ink); padding: 10px 0 4px; display: grid; gap: 8px; }
+.D .mark { background: linear-gradient(transparent 55%, var(--mark) 55% 92%, transparent 92%); padding-inline: 3px; }
+.D .big { font-family: var(--f-head); font-size: 68px; line-height: 1; font-weight: 700; }
+.D .cta { border-radius: 4px; padding: 12px; }
+.D .cta.ghost { border: 1.5px solid var(--ink); color: var(--ink); }
+.D .opt { border-width: 0 0 1px; padding: 11px 4px; }
+.D .opt.sel { background: var(--heat1); border-color: var(--ink); }
+.D .opt.good { border: 1.5px solid var(--good); border-radius: 4px; padding-inline: 8px; }
+.D .opt.bad { border: 1.5px solid var(--bad); border-radius: 4px; padding-inline: 8px; }
+.D .opt .mk { border: 0; font-weight: 700; }
+.D .opt.sel .mk { background: var(--ink); color: var(--bg); }
+.D .explain { background: none; border-inline-start: 3px solid var(--heat3); }
+.D .meter { height: 6px; }
+.D .hc { border-radius: 3px 9px 4px 8px; }
+.D .l3, .D .l2 { color: var(--ink); }
+.D .pill { background: var(--mark); color: var(--ink); border-radius: 2px; }
+.D .qi { border-width: 0 0 1px; border-radius: 0; }
+
+/* E: big type, hairlines, dots */
+.E h3 { font-size: 22px; font-weight: 800; letter-spacing: 0; }
+.E .card { border-top: 1px solid var(--line); padding: 12px 0 4px; display: grid; gap: 8px; }
+.E .big { font-size: 76px; line-height: 1; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.E .big small { font-size: 26px; color: var(--accent); }
+.E .cta { border-radius: 10px; padding: 13px; }
+.E .cta.ghost { border-color: var(--line); color: var(--ink); }
+.E .opt { border-radius: 10px; padding: 12px; }
+.E .opt.sel { border: 2px solid var(--accent); background: var(--bg); }
+.E .opt .mk { border: 0; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.E .opt.sel .mk { background: var(--accent); color: var(--on-accent); }
+.E .explain { border-radius: 10px; }
+.E .meter { height: 3px; background: var(--line); }
+.E .pill, .E .cite { border-radius: 99px; }
+.E .hm .hc { background: none; position: relative; }
+.E .hm .hc::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--heat0); }
+.E .hm .l1::before { width: 11px; height: 11px; background: var(--heat2); }
+.E .hm .l2::before { width: 17px; height: 17px; background: var(--heat3); }
+.E .hm .l3::before { width: 24px; height: 24px; background: var(--heat3); }
+
+/* F: daylight */
+.F h3 { font-size: 20px; font-weight: 800; }
+.F .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 10px 24px -18px rgba(30, 40, 70, .35); display: grid; gap: 8px; }
+.F .sun { width: 100%; max-width: 210px; justify-self: center; display: block; }
+.F .sunnum { font-size: 34px; font-weight: 800; text-align: center; margin-top: -48px; line-height: 1.2; }
+.F .cta { border-radius: 14px; padding: 13px; }
+.F .cta.ghost { border-color: var(--line); color: var(--accent-ink); background: var(--surface); }
+.F .opt { border-radius: 14px; padding: 12px 14px; }
+.F .explain { border-radius: 14px; }
+.F .meter { border-radius: 99px; background: var(--heat0); }
+.F .meter > i { border-radius: 99px; }
+.F .hc { border-radius: 7px; }
+.F .l3, .F .l2 { color: var(--ink); }
+.F .pill { border-radius: 99px; color: var(--accent-ink); }
+.F .cite { border-radius: 99px; }
+.F .side span.on { color: var(--accent-ink); }
+.F .qi { border-radius: 12px; }
+.verdict { margin-block: 40px 56px; padding: 20px; border: 1px solid var(--pg-line); border-radius: 12px; background: var(--pg-surface); display: grid; gap: 8px; }
+.verdict h2 { margin: 0; font-size: 1.2rem; }
+.verdict ul { margin: 0; padding-left: 20px; color: var(--pg-muted); }
+
+/* ===== shared screen bits ===== */
+.screen, .screen * { font-family: var(--f-body); }
+.screen { background: var(--bg); color: var(--ink); }
+.screen h3, .screen .h { font-family: var(--f-head); margin: 0; line-height: 1.3; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cta { font: inherit; font-weight: 700; border: 0; cursor: pointer; padding: 10px 14px; width: 100%; background: var(--accent); color: var(--on-accent); }
+.cta.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface); border: 1px solid var(--line); }
+.opt .mk { flex: none; display: grid; place-items: center; width: 24px; height: 24px; font-size: 12px; border: 1px solid var(--line); border-radius: 50%; }
+.opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+.opt.sel .mk { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.opt.good { border-color: var(--good); background: var(--good-soft); }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.q { font-size: 15px; font-weight: 700; margin: 4px 0; }
+.explain { background: var(--accent-soft); padding: 10px 12px; font-size: 13px; }
+.cite { display: inline-block; font-size: 11px; background: var(--surface); border: 1px solid var(--line); padding: 0 8px; margin-top: 4px; }
+.meter { height: 8px; background: var(--accent-soft); overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--accent); }
+.hm { display: grid; gap: 4px; }
+.hm .hr { display: grid; grid-template-columns: 74px repeat(4, 1fr); gap: 4px; align-items: center; }
+.hm .hl { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm .hc { height: 24px; display: grid; place-items: center; font-size: 11px; }
+.hm .hhead { font-size: 10px; color: var(--muted); text-align: center; }
+.l0 { background: var(--heat0); } .l1 { background: var(--heat1); } .l2 { background: var(--heat2); } .l3 { background: var(--heat3); color: var(--on-accent); }
+.pill { font-size: 11px; padding: 1px 8px; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: inline-block; }
+
+/* ===== A: calm study ===== */
+.A { --bg:#f4f8fb; --surface:#ffffff; --ink:#172733; --muted:#586a78; --line:#d5e1ea; --accent:#3c96c8; --accent-ink:#216a93; --accent-soft:#e0eff8; --on-accent:#ffffff;
+  --good:#2f8f5b; --good-soft:#dff2e6; --bad:#c2574b; --bad-soft:#f8e3e0; --warm:#e0a23f;
+  --heat0:#e8eff5; --heat1:#cce5f3; --heat2:#8ec3e1; --heat3:#3c96c8; --f-head:"Markazi Text",serif; --f-body:"Vazirmatn",sans-serif; }
+:root[data-mode="dark"] .A { --bg:#0d171f; --surface:#15232e; --ink:#e3edf4; --muted:#97adbd; --line:#243a4b; --accent:#3c96c8; --accent-ink:#8cc6e8; --accent-soft:#15334a; --on-accent:#06151f; --good:#5fcf8f; --good-soft:#173a29; --bad:#ef8b7e; --bad-soft:#40201c; --warm:#f0bd63; --heat0:#172530; --heat1:#1b3b54; --heat2:#2a6a92; --heat3:#3c96c8; }
+.A .screen, .A.screen { gap: 14px; }
+.A h3 { font-size: 24px; font-weight: 700; }
+.A .card { background: var(--surface); border-radius: 22px; padding: 14px 16px; border: 1px solid var(--line); display: grid; gap: 8px; }
+.A .cta { border-radius: 999px; padding: 12px 16px; }
+.A .opt { border-radius: 16px; padding: 12px 14px; }
+.A .explain { border-radius: 16px; }
+.A .meter { border-radius: 999px; height: 10px; }
+.A .meter > i { border-radius: 999px; }
+.A .hc { border-radius: 999px; width: 24px; justify-self: center; }
+.A .pill { border-radius: 999px; }
+.A .cite { border-radius: 999px; }
+.A .pill, .A .cta.ghost { color: var(--accent-ink); }
+.A .cta.ghost { background: var(--surface); }
+.A .hs { display: block; font-size: 10px; color: var(--muted); line-height: 1.3; }
+.A .hm .hr { grid-template-columns: 82px repeat(4, minmax(0, 1fr)); }
+.desk .A.screen .hm .hr { grid-template-columns: 120px repeat(4, minmax(0, 1fr)); }
+.A .hc { font-weight: 700; }
+.A .l3 { color: #06151f; }
+.A .ring { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) var(--p), var(--accent-soft) 0); position: relative; }
+.A .ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--surface); }
+.A .ring b { position: relative; font-family: var(--f-head); font-size: 26px; }
+
+/* ===== B: bold and playful ===== */
+.B { --bg:#f3f0ff; --surface:#ffffff; --ink:#1b1340; --muted:#5a5280; --line:#1b1340; --accent:#5b3df5; --accent-soft:#e2dcff; --on-accent:#ffffff;
+  --good:#12a15a; --good-soft:#c9f5dc; --bad:#e0324f; --bad-soft:#ffd5dc; --pop:#ff5c8a; --sun:#ffd23f;
+  --heat0:#ffffff; --heat1:#ffe58a; --heat2:#ff9fb8; --heat3:#5b3df5; --f-head:"Lalezar",sans-serif; --f-body:"Vazirmatn",sans-serif; }
+:root[data-mode="dark"] .B { --bg:#14102b; --surface:#1f1942; --ink:#f3f0ff; --muted:#b6aedf; --line:#f3f0ff; --accent:#8e78ff; --accent-soft:#2c2563; --on-accent:#120d33; --good:#46d68d; --good-soft:#143f2b; --bad:#ff7a8e; --bad-soft:#4a1b27; --pop:#ff7aa2; --sun:#ffd23f; --heat0:#1f1942; --heat1:#6b5a14; --heat2:#9b3a5a; --heat3:#8e78ff; }
+.B h3 { font-size: 28px; font-weight: 400; }
+.B .card { background: var(--surface); border: 2.5px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 4px 4px 0 var(--line); display: grid; gap: 8px; }
+.B .cta { border: 2.5px solid var(--line); border-radius: 12px; box-shadow: 3px 3px 0 var(--line); font-size: 15px; padding: 11px; }
+.B .cta:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+.B .cta.ghost { background: var(--surface); color: var(--ink); border: 2.5px solid var(--line); }
+.B .opt { border: 2.5px solid var(--line); border-radius: 12px; box-shadow: 3px 3px 0 var(--line); }
+.B .opt .mk { border: 2px solid var(--line); border-radius: 8px; font-weight: 800; background: var(--sun); color: #1b1340; }
+.B .opt.sel { background: var(--accent-soft); border-color: var(--line); }
+.B .opt.sel .mk { background: var(--accent); color: var(--on-accent); border-color: var(--line); }
+.B .opt.good { border-color: var(--line); } .B .opt.bad { border-color: var(--line); }
+.B .explain { border: 2.5px dashed var(--line); background: var(--surface); border-radius: 12px; }
+.B .meter { height: 18px; border: 2.5px solid var(--line); border-radius: 10px; background: var(--surface); }
+.B .meter > i { background: var(--pop); }
+.B .hc { border: 2px solid var(--line); border-radius: 8px; font-weight: 800; height: 28px; }
+.B .pill { background: var(--sun); color: #1b1340; border: 2px solid var(--line); border-radius: 8px; font-weight: 800; }
+.B .cite { border: 2px solid var(--line); border-radius: 8px; background: var(--sun); color: #1b1340; }
+.B .sticker { transform: rotate(-4deg); background: var(--pop); color: #1b1340; border: 2.5px solid var(--line); border-radius: 12px; padding: 2px 12px; font-family: var(--f-head); font-size: 18px; box-shadow: 3px 3px 0 var(--line); justify-self: start; }
+
+/* ===== C: academic dashboard ===== */
+.C { --bg:#eef1f6; --surface:#ffffff; --ink:#0f1b2d; --muted:#586579; --line:#d5dce8; --accent:#1e5eff; --accent-soft:#e3ebff; --on-accent:#ffffff;
+  --good:#0e9f6e; --good-soft:#dcf5ec; --bad:#d6403a; --bad-soft:#fbe3e1; --warn:#d97706;
+  --heat0:#f3f5f9; --heat1:#cddcff; --heat2:#7ea4ff; --heat3:#1e5eff; --f-head:"Vazirmatn",sans-serif; --f-body:"Vazirmatn",sans-serif; }
+:root[data-mode="dark"] .C { --bg:#0b1220; --surface:#121c2f; --ink:#e6ecf5; --muted:#93a3bb; --line:#223049; --accent:#5b8cff; --accent-soft:#17274a; --on-accent:#08101f; --good:#34d399; --good-soft:#0f3a2d; --bad:#f87171; --bad-soft:#40201f; --warn:#f59e0b; --heat0:#16223a; --heat1:#1d3a78; --heat2:#2f62d6; --heat3:#5b8cff; }
+.C .screen, .C.screen { gap: 10px; padding: 12px; }
+.C h3 { font-size: 16px; font-weight: 800; }
+.C .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; }
+.C .cta { border-radius: 6px; padding: 9px 12px; font-size: 13px; }
+.C .opt { border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.C .opt .mk { border-radius: 4px; width: 20px; height: 20px; font-size: 11px; color: var(--muted); }
+.C .explain { border-radius: 6px; border-inline-start: 3px solid var(--accent); }
+.C .meter { border-radius: 2px; height: 6px; }
+.C .hc { border-radius: 3px; height: 22px; }
+.C .pill { border-radius: 4px; }
+.C .cite { border-radius: 4px; }
+.C .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.C .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.C .kpi b { display: block; font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.C .kpi span { font-size: 11px; color: var(--muted); }
+.C .kpi.up b { color: var(--good); }
+.C svg.spark { width: 100%; height: 48px; display: block; }
+.C table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.C th, .C td { padding: 4px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+.C th:first-child, .C td:first-child { text-align: right; }
+.C th { color: var(--muted); font-weight: 500; font-size: 10px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Nouramooz: pick a design direction</h1>
+    <p>Six directions, with the three new light ones (D, E, F) first, shown on the same screens with the same data: four phone screens for students, then a desktop dashboard and the desktop admin review. All are right-to-left Persian and support light and dark mode (use the toggle). On a narrow window, scroll the desktop frames sideways. Tell me which one you prefer, or mix them, for example "A's colors, C's heatmap, B's exam screen".</p>
+    <div class="bar">
+      <a class="chip" href="#D">D · Highlighter</a>
+      <a class="chip" href="#E">E · Big type</a>
+      <a class="chip" href="#F">F · Daylight</a>
+      <a class="chip" href="#A">A · Calm study</a>
+      <a class="chip" href="#B">B · Bold and playful</a>
+      <a class="chip" href="#C">C · Academic dashboard</a>
+      <button class="chip" id="themeBtn" type="button">Toggle dark mode</button>
+    </div>
+  </header>
+
+  <section class="dir" id="D">
+    <span class="tag">Direction D · light</span>
+    <h2>Highlighter</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a marked-up textbook: white paper, black ink, serif headings, and one yellow highlighter used only on what matters. The heatmap looks like highlighter strokes.</div>
+      <div><b>Best for:</b> students who already study with a highlighter. Instantly understood and easy to remember.</div>
+      <div><b>Trade-off:</b> yellow must stay rare, or it stops meaning "important".</div>
+    </div>
+    <div class="stage" id="stageD"></div>
+    <div id="deskD"></div>
+  </section>
+
+  <section class="dir" id="E">
+    <span class="tag">Direction E · light</span>
+    <h2>Big type</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a clean modern product: pure white, thin dividers, very large numbers and one cobalt blue. The heatmap is dots that grow with frequency.</div>
+      <div><b>Best for:</b> making the numbers the drama. Looks sharp in screenshots and on a projector.</div>
+      <div><b>Trade-off:</b> the most minimal of the three; it depends on good spacing and type.</div>
+    </div>
+    <div class="stage" id="stageE"></div>
+    <div id="deskE"></div>
+  </section>
+
+  <section class="dir" id="F">
+    <span class="tag">Direction F · light</span>
+    <h2>Daylight</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a bright, open morning: white cards, soft shadows and one warm sunlight amber. Readiness is a rising sun, a nod to the name (نور).</div>
+      <div><b>Best for:</b> a friendly brand with a story to tell the judges.</div>
+      <div><b>Trade-off:</b> the closest to common app styles, apart from the sun.</div>
+    </div>
+    <div class="stage" id="stageF"></div>
+    <div id="deskF"></div>
+  </section>
+
+  <section class="dir" id="A">
+    <span class="tag">Direction A</span>
+    <h2>Calm study</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a trusted reading app. Soft shapes, quiet sea blue, lots of air, a serif heading voice.</div>
+      <div><b>Best for:</b> students who study late and tired. Low anxiety, easy on the eyes.</div>
+      <div><b>Trade-off:</b> least memorable for judges at first glance; the heatmap is gentle, not dramatic.</div>
+    </div>
+    <div class="stage" id="stageA"></div>
+    <div id="deskA"></div>
+  </section>
+
+  <section class="dir" id="B">
+    <span class="tag">Direction B</span>
+    <h2>Bold and playful</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a modern language-learning app. Thick outlines, hard shadows, bright color blocks, a rounded display face for headings.</div>
+      <div><b>Best for:</b> young students, daily-habit motivation, Bale sharing, a lively festival demo.</div>
+      <div><b>Trade-off:</b> can feel less serious for a university setting; more visual noise on long exams.</div>
+    </div>
+    <div class="stage" id="stageB"></div>
+    <div id="deskB"></div>
+  </section>
+
+  <section class="dir" id="C">
+    <span class="tag">Direction C</span>
+    <h2>Academic dashboard</h2>
+    <div class="meta">
+      <div><b>Feels like:</b> a smart progress tracker. Compact, data-forward, thin lines, numbers first, a strong heatmap table.</div>
+      <div><b>Best for:</b> showing the analysis as the product: repetition rate, readiness forecast. Strongest for judges and for desktop admin work.</div>
+      <div><b>Trade-off:</b> denser, so it needs care on small phones; less warm.</div>
+    </div>
+    <div class="stage" id="stageC"></div>
+    <div id="deskC"></div>
+  </section>
+
+  <div class="verdict">
+    <h2>How to decide</h2>
+    <ul>
+      <li>The topic heatmap is the signature feature. Look at each direction's first screen and ask which one makes "this topic appeared in 4 of 4 exams" clearest.</li>
+      <li>The exam screen is used the most. Ask which one you would want to stare at for 60 minutes.</li>
+      <li>Once you choose, I design the remaining screens (login, course list, question bank, empty and error states), then implement it on the existing API.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const fa = s => String(s).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const TERMS = ["۱۴۰۲۱", "۱۴۰۲۲", "۱۴۰۳۱", "۱۴۰۳۲"];
+const TOPICS = [
+  ["زمان‌ها", [2, 3, 2, 3]], ["حروف اضافه", [1, 2, 1, 2]], ["درک مطلب", [2, 2, 3, 2]],
+  ["واژگان فصل ۳", [1, 0, 1, 1]], ["مجهول", [0, 1, 0, 1]], ["جمله شرطی", [0, 0, 1, 0]]
+];
+const lvl = n => (n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : 3);
+const share = c => c.filter(x => x > 0).length;
+const LETTERS = ["الف", "ب", "ج", "د"];
+const OPTS = ["lives", "has lived", "lived", "is living"];
+
+function heat(showNums, withShare) {
+  const head = `<div class="hr"><span></span>${TERMS.map(t => `<span class="hhead">${t}</span>`).join("")}</div>`;
+  const rows = TOPICS.map(([name, c]) => `<div class="hr"><span class="hl">${name}${withShare ? `<small class="hs">${fa(share(c))} از ${fa(TERMS.length)} ترم</small>` : ""}</span>${c.map(n =>
+    `<span class="hc l${lvl(n)}">${showNums && n ? fa(n) : ""}</span>`).join("")}</div>`).join("");
+  return `<div class="hm">${head}${rows}</div>`;
+}
+function opts(d, state) {
+  // state: index selected, or {chosen, correct} for feedback
+  return OPTS.map((o, i) => {
+    let cls = "opt";
+    if (typeof state === "number" && state === i) cls += " sel";
+    if (state && typeof state === "object") { if (i === state.correct) cls += " good"; else if (i === state.chosen) cls += " bad"; }
+    const mark = "BD".includes(d) ? LETTERS[i] : "CE".includes(d) ? fa(i + 1) : "";
+    return `<div class="${cls}"><span class="mk">${mark}</span><bdi dir="ltr">${o}</bdi></div>`;
+  }).join("");
+}
+function phone(d, caption, html) {
+  return `<figure><div class="phone"><div class="screen ${d}">${html}</div></div><figcaption>${caption}</figcaption></figure>`;
+}
+
+const screens = {
+  A: {
+    dash: `<div class="row"><div><div class="muted" style="font-size:12px">سلام سارا</div><h3>زبان عمومی</h3></div><span class="pill">${fa(12)} روز تا امتحان</span></div>
+      <div class="card"><div class="row"><div class="ring" style="--p:72%"><b>${fa(72)}٪</b></div>
+        <div style="flex:1;padding-inline-start:14px"><div style="font-weight:700">آمادگی در روز امتحان</div><div class="muted" style="font-size:12px">اگر هر روز مرور کنی</div><div class="muted" style="font-size:12px;margin-top:4px">${fa(18)} کارت برای مرور امروز</div></div></div></div>
+      <div class="card"><h3 style="font-size:20px">مباحث پرتکرار</h3><div class="muted" style="font-size:12px">هر دایره یک ترم است و عدد داخل آن، تعداد سؤال‌هاست</div>${heat(true, true)}</div>
+      <button class="cta">شروع آزمون شبیه‌سازی</button><button class="cta ghost">مرور امروز</button>`,
+    exam: `<div class="row"><span class="muted num"><bdi dir="ltr">${fa("24:10")}</bdi></span><span class="muted">سؤال ${fa(7)} از ${fa(30)}</span></div><div class="meter"><i style="width:23%"></i></div>
+      <div class="card"><p class="q"><bdi dir="ltr">She ___ here since 2020.</bdi></p><span class="pill">در ${fa(3)} ترم آمده</span></div>${opts("A", 1)}<button class="cta">بعدی</button>`,
+    result: `<div class="card" style="text-align:center;justify-items:center"><div class="ring" style="--p:73%"><b>${fa(73)}٪</b></div><h3 style="font-size:20px">${fa(22)} از ${fa(30)} درست</h3></div>
+      <div class="card"><div style="font-weight:700">به تفکیک مبحث</div>${[["زمان‌ها", 90], ["حروف اضافه", 70], ["درک مطلب", 50]].map(([t, p]) => `<div class="row"><span>${t}</span><span class="muted num">${fa(p)}٪</span></div><div class="meter"><i style="width:${p}%"></i></div>`).join("")}</div>
+      <div class="card"><div class="opt bad"><span class="mk">✕</span>سؤال ${fa(7)} نادرست بود</div><div class="explain">از since برای حال کامل استفاده می‌شود: have/has + اسم مفعول.<br><span class="cite">کتاب درسی، ص ${fa(21)}</span></div></div>`,
+    review: `<div class="row"><span class="muted">مرور امروز</span><span class="muted num">${fa(3)} از ${fa(18)}</span></div><div class="meter"><i style="width:17%"></i></div>
+      <div class="card"><p class="q"><bdi dir="ltr">I am interested ___ music.</bdi></p></div>
+      <div class="opt"><span class="mk"></span><bdi dir="ltr">on</bdi></div><div class="opt good"><span class="mk">✓</span><bdi dir="ltr">in</bdi></div><div class="opt bad"><span class="mk">✕</span><bdi dir="ltr">at</bdi></div>
+      <div class="explain">بعد از interested همیشه حرف اضافه in می‌آید.<br><span class="cite">کتاب درسی، ص ${fa(47)}</span><div class="muted" style="font-size:12px;margin-top:4px">مرور بعدی: ${fa(3)} روز دیگر</div></div><button class="cta">بعدی</button>`
+  },
+  B: {
+    dash: `<div class="row"><h3>زبان عمومی</h3><span class="sticker">${fa(12)} روز مانده!</span></div>
+      <div class="card"><div class="row"><b>آمادگی تو</b><b class="num">${fa(72)}٪</b></div><div class="meter"><i style="width:72%"></i></div><div class="muted" style="font-size:12px">${fa(18)} کارت منتظر مرور امروز است</div></div>
+      <div class="card"><h3 style="font-size:22px">مباحث داغ امتحان</h3>${heat(true)}</div>
+      <button class="cta">آزمون شبیه‌سازی ▶</button><button class="cta ghost">مرور امروز (${fa(18)})</button>`,
+    exam: `<div class="row"><span class="pill num">⏱ <bdi dir="ltr">${fa("24:10")}</bdi></span><span class="pill">${fa(7)} / ${fa(30)}</span></div><div class="meter"><i style="width:23%"></i></div>
+      <div class="card"><p class="q" style="font-size:16px"><bdi dir="ltr">She ___ here since 2020.</bdi></p><span class="pill">در ${fa(3)} ترم آمده 🔥</span></div>${opts("B", 1)}<button class="cta">بعدی ◀</button>`,
+    result: `<div class="card" style="text-align:center"><span class="sticker" style="justify-self:center">آفرین!</span><h3 style="font-size:54px;color:var(--accent)">${fa(73)}٪</h3><div>${fa(22)} از ${fa(30)} درست</div></div>
+      <div class="card"><b>مباحث تو</b>${[["زمان‌ها", 90], ["حروف اضافه", 70], ["درک مطلب", 50]].map(([t, p]) => `<div class="row"><span>${t}</span><b class="num">${fa(p)}٪</b></div><div class="meter"><i style="width:${p}%"></i></div>`).join("")}</div>
+      <div class="explain">سؤال ${fa(7)}: از since برای حال کامل استفاده می‌شود.<br><span class="cite">کتاب درسی، ص ${fa(21)}</span></div>`,
+    review: `<div class="row"><span class="pill">مرور امروز</span><span class="pill num">${fa(3)} / ${fa(18)}</span></div><div class="meter"><i style="width:17%"></i></div>
+      <div class="card"><p class="q" style="font-size:16px"><bdi dir="ltr">I am interested ___ music.</bdi></p></div>
+      <div class="opt"><span class="mk">الف</span><bdi dir="ltr">on</bdi></div><div class="opt good"><span class="mk">ب</span><bdi dir="ltr">in ✓</bdi></div><div class="opt bad"><span class="mk">ج</span><bdi dir="ltr">at</bdi></div>
+      <div class="explain">بعد از interested همیشه in می‌آید.<br><span class="cite">کتاب درسی، ص ${fa(47)}</span></div><button class="cta">بعدی ◀</button>`
+  },
+  C: {
+    dash: `<div class="row"><h3>زبان عمومی</h3><span class="pill">${fa(12)} روز تا امتحان</span></div>
+      <div class="kpis"><div class="kpi up"><b>${fa(72)}٪</b><span>آمادگی در روز امتحان</span></div><div class="kpi"><b>${fa(18)}</b><span>کارت مرور امروز</span></div>
+        <div class="kpi"><b>${fa(62)}٪</b><span>نرخ تکرار سؤال‌ها</span></div><div class="kpi"><b>${fa(4)}</b><span>ترم تحلیل‌شده</span></div></div>
+      <div class="card"><div class="row"><b style="font-size:12px">روند آمادگی ۱۴ روز اخیر</b><span class="muted" style="font-size:11px">+${fa(11)}٪</span></div>
+        <svg class="spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,40 20,36 40,38 60,30 80,31 100,24 120,26 140,18 160,14 180,12 200,8"/><circle cx="200" cy="8" r="3" fill="var(--accent)"/></svg></div>
+      <div class="card"><b style="font-size:12px">نقشه مباحث × ترم</b>
+        <table><thead><tr><th>مبحث</th>${TERMS.map(t => `<th>${t}</th>`).join("")}<th>حضور</th></tr></thead><tbody>${TOPICS.map(([n, c]) => `<tr><td>${n}</td>${c.map(x => `<td><span class="hc l${lvl(x)}" style="display:grid">${x ? fa(x) : "·"}</span></td>`).join("")}<td class="num">${fa(share(c))}/${fa(4)}</td></tr>`).join("")}</tbody></table></div>
+      <button class="cta">آزمون شبیه‌سازی</button>`,
+    exam: `<div class="row"><span class="muted num" style="font-size:12px"><bdi dir="ltr">${fa("24:10")}</bdi> باقی‌مانده</span><span class="muted" style="font-size:12px">${fa(7)}/${fa(30)}</span></div><div class="meter"><i style="width:23%"></i></div>
+      <div class="card"><div class="row"><span class="pill">گرامر · زمان‌ها</span><span class="pill">${fa(3)} ترم</span></div><p class="q"><bdi dir="ltr">She ___ here since 2020.</bdi></p></div>${opts("C", 1)}
+      <div class="row"><button class="cta ghost" style="width:auto">قبلی</button><button class="cta" style="width:auto;flex:1">بعدی</button></div><div class="muted" style="font-size:11px;text-align:center">میانبر: ۱–۴ انتخاب · Enter بعدی</div>`,
+    result: `<div class="kpis"><div class="kpi up"><b>${fa(73)}٪</b><span>نمره</span></div><div class="kpi"><b>${fa(22)}/${fa(30)}</b><span>پاسخ درست</span></div></div>
+      <div class="card"><b style="font-size:12px">عملکرد به تفکیک مبحث</b><table><thead><tr><th>مبحث</th><th>درست</th><th>درصد</th></tr></thead><tbody>${[["زمان‌ها", 9, 10], ["حروف اضافه", 7, 10], ["درک مطلب", 5, 10]].map(([t, a, b]) => `<tr><td>${t}</td><td class="num">${fa(a)}/${fa(b)}</td><td><div class="meter"><i style="width:${a / b * 100}%"></i></div></td></tr>`).join("")}</tbody></table></div>
+      <div class="card"><div class="row"><b style="font-size:12px">سؤال ${fa(7)}</b><span class="pill" style="background:var(--bad-soft);color:var(--bad)">نادرست</span></div><div class="explain">از since برای حال کامل استفاده می‌شود: have/has + اسم مفعول.<br><span class="cite">کتاب درسی، ص ${fa(21)}</span></div></div>`,
+    review: `<div class="row"><span class="muted" style="font-size:12px">مرور امروز</span><span class="muted num" style="font-size:12px">${fa(3)}/${fa(18)}</span></div><div class="meter"><i style="width:17%"></i></div>
+      <div class="card"><div class="row"><span class="pill">حروف اضافه</span><span class="muted" style="font-size:11px">اشتباه قبلی: ${fa(2)} بار</span></div><p class="q"><bdi dir="ltr">I am interested ___ music.</bdi></p></div>
+      <div class="opt"><span class="mk">${fa(1)}</span><bdi dir="ltr">on</bdi></div><div class="opt good"><span class="mk">${fa(2)}</span><bdi dir="ltr">in</bdi></div><div class="opt bad"><span class="mk">${fa(3)}</span><bdi dir="ltr">at</bdi></div>
+      <div class="explain">بعد از interested همیشه in می‌آید.<br><span class="cite">کتاب درسی، ص ${fa(47)}</span></div>
+      <div class="row muted" style="font-size:11px"><span>مرور بعدی</span><b class="num" style="color:var(--ink)">${fa(3)} روز دیگر</b></div><button class="cta">بعدی</button>`
+  }
+};
+const CAPTIONS = { dash: "Course dashboard with topic heatmap", exam: "Exam question", result: "Exam result", review: "Daily review card" };
+function desk(d, caption, html) {
+  return `<div class="deskrow"><div class="desk-wrap"><div class="desk"><div class="screen ${d}">${html}</div></div></div><figcaption>${caption}</figcaption></div>`;
+}
+const side = on => `<div class="side"><b>نورآموز</b>${["درس‌ها", "مرور امروز", "بانک سؤال", "آزمون‌ها", "مدیریت"].map(x => `<span class="${x === on ? "on" : ""}">${x}</span>`).join("")}</div>`;
+const weak = [["جمله شرطی", 30], ["مجهول", 45], ["درک مطلب", 55]];
+const weakRows = () => weak.map(([t, p]) => `<div class="row"><span>${t}</span><span class="muted num">${fa(p)}٪</span></div><div class="meter"><i style="width:${p}%"></i></div>`).join("");
+
+const deskDash = {
+  A: `<div class="shell">${side("درس‌ها")}<div class="stack"><div class="row"><div><div class="muted">سلام سارا</div><h3>زبان عمومی</h3></div><span class="pill">${fa(12)} روز تا امتحان</span></div>
+    <div class="cols"><div class="card"><h3 style="font-size:20px">مباحث پرتکرار</h3><div class="muted">هر دایره یک ترم است و عدد داخل آن، تعداد سؤال‌هاست</div>${heat(true, true)}</div>
+    <div class="stack"><div class="card" style="justify-items:center;text-align:center"><div class="ring" style="--p:72%"><b>${fa(72)}٪</b></div><b>آمادگی در روز امتحان</b><span class="muted">${fa(18)} کارت برای مرور امروز</span></div>
+    <button class="cta">شروع آزمون شبیه‌سازی</button><button class="cta ghost">مرور امروز</button></div></div></div></div>`,
+  B: `<div class="shell">${side("درس‌ها")}<div class="stack"><div class="row"><h3>زبان عمومی</h3><span class="sticker">${fa(12)} روز مانده!</span></div>
+    <div class="cols"><div class="card"><h3 style="font-size:24px">مباحث داغ امتحان</h3>${heat(true)}</div>
+    <div class="stack"><div class="card"><div class="row"><b>آمادگی تو</b><b class="num">${fa(72)}٪</b></div><div class="meter"><i style="width:72%"></i></div></div>
+    <div class="card"><b>مباحث ضعیف تو</b>${weakRows()}</div><button class="cta">آزمون شبیه‌سازی ▶</button><button class="cta ghost">مرور امروز (${fa(18)})</button></div></div></div></div>`,
+  C: `<div class="shell">${side("درس‌ها")}<div class="stack"><div class="row"><h3>زبان عمومی</h3><span class="pill">${fa(12)} روز تا امتحان</span></div>
+    <div class="kpis kpis4"><div class="kpi up"><b>${fa(72)}٪</b><span>آمادگی در روز امتحان</span></div><div class="kpi"><b>${fa(18)}</b><span>کارت مرور امروز</span></div><div class="kpi"><b>${fa(62)}٪</b><span>نرخ تکرار سؤال‌ها</span></div><div class="kpi"><b>${fa(4)}</b><span>ترم تحلیل‌شده</span></div></div>
+    <div class="cols"><div class="card"><b>نقشه مباحث × ترم</b><table><thead><tr><th>مبحث</th>${TERMS.map(t => `<th>${t}</th>`).join("")}<th>حضور</th></tr></thead><tbody>${TOPICS.map(([n, c]) => `<tr><td>${n}</td>${c.map(x => `<td><span class="hc l${lvl(x)}" style="display:grid">${x ? fa(x) : "·"}</span></td>`).join("")}<td class="num">${fa(share(c))}/${fa(4)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="stack"><div class="card"><div class="row"><b>روند آمادگی</b><span class="muted">+${fa(11)}٪</span></div><svg class="spark" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="0,40 20,36 40,38 60,30 80,31 100,24 120,26 140,18 160,14 180,12 200,8"/></svg></div>
+    <div class="card"><b>مباحث ضعیف</b>${weakRows()}</div><button class="cta">آزمون شبیه‌سازی</button></div></div></div></div>`
+};
+
+const adminHtml = d => `<div class="adm">
+  <div class="side"><b>بازبینی</b><span class="muted" style="padding:0">کم‌اطمینان‌ترین‌ها اول</span>${[[41, 40], [12, 60], [7, 60], [33, 80], [5, 100]].map(([n, c], i) => `<div class="qi ${i === 0 ? "on" : ""}"><span>سؤال ${fa(n)}</span><b class="num">${fa(c)}٪</b></div>`).join("")}</div>
+  <div class="stack"><div class="muted">صفحه اصلی · ترم ${fa(14021)}</div><div class="scan">${fa(40)}. <bdi dir="ltr">Choose the correct preposition.</bdi><br><mark>${fa(41)}. <bdi dir="ltr">He arrived ___ Tehran last night.</bdi></mark><br>${fa(1)}) at &nbsp; ${fa(2)}) on &nbsp; ${fa(3)}) to &nbsp; ${fa(4)}) in<br>${fa(42)}. <bdi dir="ltr">She ___ here since 2020.</bdi><br>${fa(1)}) lives &nbsp; ${fa(2)}) has lived</div></div>
+  <div class="stack"><div class="card"><div class="row"><b>متن سؤال</b><span class="pill">اطمینان ${fa(40)}٪</span></div><div class="field"><bdi dir="ltr">He arrived ___ Tehran last night.</bdi></div>
+  ${["at", "on", "to", "in"].map((o, i) => `<div class="opt ${i === 3 ? "sel" : ""}"><span class="mk">${"BD".includes(d) ? LETTERS[i] : "CE".includes(d) ? fa(i + 1) : ""}</span><bdi dir="ltr">${o}</bdi></div>`).join("")}
+  <div class="field">مبحث: حروف اضافه ▾</div><div class="row"><button class="cta">تأیید (Enter)</button><button class="cta ghost">رد</button></div></div></div></div>`;
+
+const sunSvg = p => `<svg class="sun" viewBox="0 0 200 108" role="img" aria-label="آمادگی ${fa(p)} درصد">
+  <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="var(--heat0)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/></svg><div class="sunnum">${fa(p)}٪</div>`;
+const meterRow = (d) => [["زمان‌ها", 90], ["حروف اضافه", 70], ["درک مطلب", 50]].map(([t, p]) => `<div class="row"><span>${t}</span><span class="muted num">${fa(p)}٪</span></div><div class="meter"><i style="width:${p}%"></i></div>`).join("");
+const score = {
+  D: p => `<div class="big"><span class="mark">${fa(p)}٪</span></div>`,
+  E: p => `<div class="big">${fa(p)}<small>٪</small></div>`,
+  F: p => sunSvg(p)
+};
+const title = { D: `<h3><span class="mark">مباحث پرتکرار</span></h3>`, E: `<h3>کدام مبحث همیشه می‌آید؟</h3>`, F: `<h3>مباحث پرتکرار</h3>` };
+
+const lightDash = d => `<div class="row"><div><div class="muted" style="font-size:12px">سلام سارا</div><h3>زبان عمومی</h3></div><span class="pill">${fa(12)} روز تا امتحان</span></div>
+  <div class="card"><span class="muted" style="font-size:12px">آمادگی در روز امتحان</span>${score[d](72)}<span class="muted" style="font-size:12px">${fa(18)} کارت برای مرور امروز</span></div>
+  <div class="card">${title[d]}${heat(d !== "E")}</div>
+  <button class="cta">شروع آزمون شبیه‌سازی</button><button class="cta ghost">مرور امروز</button>`;
+const lightExam = d => `<div class="row"><span class="muted num"><bdi dir="ltr">${fa("24:10")}</bdi></span><span class="muted">سؤال ${fa(7)} از ${fa(30)}</span></div><div class="meter"><i style="width:23%"></i></div>
+  <div class="card"><p class="q" style="font-size:18px"><bdi dir="ltr">She ___ here since 2020.</bdi></p><span class="pill" style="justify-self:start">در ${fa(3)} ترم آمده</span></div>${opts(d, 1)}<button class="cta">بعدی</button>`;
+const lightResult = d => `<div class="card" style="text-align:center">${score[d](73)}<b>${fa(22)} از ${fa(30)} درست</b></div>
+  <div class="card"><b>به تفکیک مبحث</b>${meterRow(d)}</div>
+  <div class="card"><div class="opt bad">سؤال ${fa(7)} نادرست بود</div><div class="explain">از since برای حال کامل استفاده می‌شود: have/has + اسم مفعول.<br><span class="cite">کتاب درسی، ص ${fa(21)}</span></div></div>`;
+const lightReview = d => `<div class="row"><span class="muted">مرور امروز</span><span class="muted num">${fa(3)} از ${fa(18)}</span></div><div class="meter"><i style="width:17%"></i></div>
+  <div class="card"><p class="q" style="font-size:18px"><bdi dir="ltr">I am interested ___ music.</bdi></p></div>
+  <div class="opt"><span class="mk">${d === "D" ? "الف" : d === "E" ? fa(1) : ""}</span><bdi dir="ltr">on</bdi></div>
+  <div class="opt good"><span class="mk">✓</span><bdi dir="ltr">in</bdi></div>
+  <div class="opt bad"><span class="mk">✕</span><bdi dir="ltr">at</bdi></div>
+  <div class="explain">بعد از interested همیشه حرف اضافه in می‌آید.<br><span class="cite">کتاب درسی، ص ${fa(47)}</span><div class="muted" style="font-size:12px;margin-top:4px">مرور بعدی: ${fa(3)} روز دیگر</div></div><button class="cta">بعدی</button>`;
+
+for (const d of ["D", "E", "F"]) {
+  screens[d] = { dash: lightDash(d), exam: lightExam(d), result: lightResult(d), review: lightReview(d) };
+  deskDash[d] = `<div class="shell">${side("درس‌ها")}<div class="stack"><div class="row"><div><div class="muted">سلام سارا</div><h3>زبان عمومی</h3></div><span class="pill">${fa(12)} روز تا امتحان</span></div>
+    <div class="cols"><div class="card">${title[d]}${heat(d !== "E")}</div>
+    <div class="stack"><div class="card" style="text-align:center"><span class="muted">آمادگی در روز امتحان</span>${score[d](72)}<span class="muted">${fa(18)} کارت برای مرور امروز</span></div>
+    <div class="card"><b>مباحث ضعیف</b>${weakRows()}</div><button class="cta">شروع آزمون شبیه‌سازی</button><button class="cta ghost">مرور امروز</button></div></div></div></div>`;
+}
+for (const d of ["D", "E", "F", "A", "B", "C"]) {
+  document.getElementById("stage" + d).innerHTML = Object.keys(CAPTIONS).map(k => phone(d, CAPTIONS[k], screens[d][k])).join("");
+  document.getElementById("desk" + d).innerHTML = desk(d, "Desktop: course dashboard", deskDash[d]) + desk(d, "Desktop: admin question review (original page beside the parsed question)", adminHtml(d));
+}
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.mode = root.dataset.mode === "dark" ? "light" : "dark";
+});
+</script>
+
+</body>
+</html>
