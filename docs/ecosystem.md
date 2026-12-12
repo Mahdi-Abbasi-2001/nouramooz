@@ -1,0 +1,23 @@
+# Nouramooz as a learning ecosystem
+
+The topic is the centre: every subject is split into topics, and each topic is where a student
+learns, practises, asks and gets help.
+
+## Built
+- Practise: question bank, mock exams, spaced review, repeated topics.
+- Plan: daily plan, exam dates and a term page.
+- Learn: topic pages with AI-drafted lessons (admin publishes), a course tutor.
+- Connect: questions and answers per topic, reporting and moderation.
+- Teach: classes, assignments, announcements, unanswered student questions.
+
+## Rules that must hold
+- The tutor never says where questions come from or which files exist (`api/app/tutor.py`, tested).
+- No tutor during a timed mock exam or assignment.
+- Students see only approved questions and published lessons.
+- Posts show a name and a role, never a phone number.
+
+## Not built yet
+- Textbook-grounded answers with page numbers (needs textbooks we may use).
+- Study groups, shared notes, descriptive (long-answer) questions.
+- Reminders through the Bale bot for announcements, assignments and due cards.
+- Real SMS, database migrations, deployment on an Iranian host.

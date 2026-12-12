@@ -21,7 +21,7 @@ export function Header() {
     <header className="top">
       <a className="brand" href="/">نورآموز</a>
       <nav>
-        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}</>}
+        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}</>}
         {me?.is_teacher && link("/teacher", "استاد")}
         {me?.is_admin && link("/admin", "مدیریت")}
         {!me && path !== "/login" && link("/login", "ورود")}
@@ -86,7 +86,7 @@ export function Heatmap({ map, onTopic }: { map: any; onTopic: (topicId: number)
       <span />{terms.map(t => <span key={t} className="term">{fa(t)}</span>)}
       {map.topics.map((t: any) => (
         <div key={t.topic_id ?? "none"} style={{ display: "contents" }}>
-          <button className="name" disabled={!t.topic_id} onClick={() => onTopic(t.topic_id)} title="تمرین این مبحث">
+          <button className="name" disabled={!t.topic_id} onClick={() => onTopic(t.topic_id)} title="صفحه مبحث">
             {t.title}<small>{fa(t.terms_present)} از {fa(map.terms.length)} ترم</small>
           </button>
           {terms.map(term => {

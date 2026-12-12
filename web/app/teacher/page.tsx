@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { ErrorState, Loading, Meter, StateBlock, useLoad } from "@/components/ui";
 import { fa, faDate, pct, utc } from "@/lib/format";
 import { ClassAssignments } from "@/components/assignments";
+import { ClassCommunity } from "@/components/community";
 
 const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
 
@@ -81,6 +82,7 @@ function ClassView({ room, onChanged }: { room: any; onChanged: () => void }) {
         {weak.data.map(t => <div key={t.topic}><div className="row"><span>{t.topic}</span><span className="muted">{pct(t.accuracy)} درست از {fa(t.answered)} پاسخ</span></div><Meter value={t.accuracy} /></div>)}
       </section>}
 
+      <ClassCommunity key={`c-${room.id}`} classId={room.id} />
       <ClassAssignments key={`a-${room.id}`} classId={room.id} courseId={room.course_id} />
     </>
   );

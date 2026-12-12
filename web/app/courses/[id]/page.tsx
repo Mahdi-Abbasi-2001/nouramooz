@@ -48,8 +48,8 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
           <div className="stack">
             <section className="card">
               <div className="row"><h2>مباحث پرتکرار</h2><span className="pill">تکرار {pct(map.repetition_rate)}</span></div>
-              <p className="muted">هر دایره یک ترم است و عدد داخل آن، تعداد سؤال‌هاست. برای تمرین، نام مبحث را بزن.</p>
-              <Heatmap map={map} onTopic={topicId => start("practice", { topic_id: topicId })} />
+              <p className="muted">هر دایره یک ترم است و عدد داخل آن، تعداد سؤال‌هاست. برای درس و تمرین، نام مبحث را بزن.</p>
+              <Heatmap map={map} onTopic={topicId => { location.href = `/topics/${topicId}`; }} />
               <button className="btn ghost" onClick={() => start("practice", { repeated_only: true })}>تمرین سؤال‌های تکراری</button>
               <a href={`/courses/${id}/questions`}>بانک سؤال ({fa(map.total_questions)})</a>
             </section>

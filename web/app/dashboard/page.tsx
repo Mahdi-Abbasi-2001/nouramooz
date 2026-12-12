@@ -5,6 +5,7 @@ import { ErrorState, Loading, Ring, useLoad } from "@/components/ui";
 import { fa, faDate } from "@/lib/format";
 import { MyAssignments } from "@/components/assignments";
 import { TodayPlan } from "@/components/coach";
+import { MyAnnouncements } from "@/components/community";
 import { startExam } from "@/lib/exam";
 
 const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
@@ -37,6 +38,7 @@ export default function Dashboard() {
 
         <div className="cols today">
           <div className="stack">
+            <MyAnnouncements />
             <MyAssignments />
             <TodayPlan courses={me.courses} />
             {me.courses.some((c: any) => c.top_topics.length > 0) && (
@@ -47,7 +49,7 @@ export default function Dashboard() {
                     <b>{c.title}</b>
                     {c.top_topics.map((t: any) => (
                       <div className="row" key={t.id}>
-                        <span>{t.title} <span className="muted">در {fa(t.terms)} از {fa(c.term_count)} ترم</span></span>
+                        <span><a href={`/topics/${t.id}`}>{t.title}</a> <span className="muted">در {fa(t.terms)} از {fa(c.term_count)} ترم</span></span>
                         <button className="btn ghost small" onClick={() => run(() => startExam(c.id, "practice", { topic_id: t.id }))}>تمرین</button>
                       </div>))}
                   </div>))}

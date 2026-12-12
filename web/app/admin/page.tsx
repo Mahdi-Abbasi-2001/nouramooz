@@ -5,10 +5,11 @@ import { ErrorState, Loading, StateBlock, useLoad } from "@/components/ui";
 import { fa, pct } from "@/lib/format";
 import Bank from "./bank";
 import Jobs from "./jobs";
+import Lessons from "./lessons";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
+const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
 type Tab = keyof typeof TABS;
 
 /** Run an action, show its outcome, then reload the section. */
@@ -33,6 +34,8 @@ function Waiting({ todo }: { todo: any }) {
     [todo.reports, "گزارش خطا", "reports", "دانشجویی در سؤالی اشتباه دیده است"],
     [todo.failed_jobs, "پردازش ناموفق", "jobs", "جزوه‌ای خوانده نشد"],
     ...todo.pending.map((p: any): [number, string, string, string] => [p.count, `سؤال در انتظار: ${p.course}`, `bank-${p.course_id}`, "تا تأیید نشود دانشجو نمی‌بیند"]),
+    [todo.lessons, "درس‌نامه پیش‌نویس", "lessons", "تا منتشر نشود دانشجو نمی‌بیند"],
+    [todo.posts, "پیام گزارش‌شده", "reports", "کسی آن را نامناسب دانسته است"],
     [todo.explanations, "توضیح پیش‌نویس", "explanations", "آماده بازبینی"],
   ];
   const open = items.filter(i => i[0] > 0);
@@ -41,7 +44,7 @@ function Waiting({ todo }: { todo: any }) {
       <h2>این‌ها منتظر تو هستند</h2>
       {todo.running_jobs > 0 && <a href="#jobs">{fa(todo.running_jobs)} پردازش در حال انجام است ←</a>}
       {open.length === 0 ? <span className="muted">کاری در انتظار نیست.</span> : open.map(([count, label, tab, why]) => (
-        <div className="plan-item" key={tab}><div className="row"><span><b>{fa(count)} {label}</b> <span className="muted">{why}</span></span><a className="btn ghost small" href={`#${tab}`}>رسیدگی</a></div></div>))}
+        <div className="plan-item" key={label}><div className="row"><span><b>{fa(count)} {label}</b> <span className="muted">{why}</span></span><a className="btn ghost small" href={`#${tab}`}>رسیدگی</a></div></div>))}
     </section>
   );
 }
@@ -62,7 +65,7 @@ function Stats() {
 /** Navigation, in the same side column the other dashboards use. */
 const GROUPS: [string, Tab[]][] = [
   ["", ["stats"]],
-  ["محتوا", ["bank", "jobs", "courses", "review", "explanations"]],
+  ["محتوا", ["bank", "jobs", "courses", "review", "lessons", "explanations"]],
   ["کاربران", ["teachers", "tickets", "reports"]],
 ];
 
@@ -203,12 +206,31 @@ function Explanations() {
   </>;
 }
 
+function ReportedPosts() {
+  const load = useLoad<any[]>(() => api("/admin/posts"), []);
+  const { msg, run } = useAction(load.reload);
+  return <section className="card">
+    <h2>پیام‌های گزارش‌شده</h2>
+    <Msg text={msg} />
+    <Guard load={load}>{list => list.length === 0 ? <span className="muted">پیامی گزارش نشده است.</span> : list.map((p: any) => (
+      <div className="plan-item" key={p.id}>
+        <bdi>{p.text}</bdi>
+        <span className="muted">{p.name} · {fa(p.reports)} گزارش{p.hidden ? " · فعلاً پنهان" : ""}</span>
+        <div className="row" style={{ justifyContent: "flex-start" }}>
+          <button className="btn ghost small" onClick={() => run(() => api(`/admin/posts/${p.id}?hidden=false`, { method: "PATCH" }), "نگه داشته شد")}>مشکلی ندارد</button>
+          <button className="btn small" onClick={() => run(() => api(`/admin/posts/${p.id}?hidden=true`, { method: "PATCH" }), "پنهان شد")}>پنهان شود</button>
+        </div>
+      </div>))}</Guard>
+  </section>;
+}
+
 function Reports() {
   const load = useLoad<any[]>(() => api("/admin/reports"), []);
   const { msg, run } = useAction(load.reload);
   return <>
+    <ReportedPosts />
     <Msg text={msg} />
-    <Guard load={load}>{list => list.length === 0 ? <StateBlock icon="✓" title="گزارش بازی نیست" /> :
+    <Guard load={load}>{list => list.length === 0 ? <StateBlock icon="✓" title="گزارش بازی درباره سؤال‌ها نیست" /> :
       <div className="card table"><table><thead><tr><th>سؤال</th><th>دلیل</th><th></th></tr></thead><tbody>
         {list.map((r: any) => <tr key={r.id}><td><bdi>{r.question_text}</bdi></td><td>{r.reason}</td>
           <td><button className="btn ghost small" onClick={() => run(() => api(`/admin/reports/${r.id}/resolve`, { method: "POST" }), "بسته شد")}>بررسی شد</button></td></tr>)}
@@ -216,7 +238,7 @@ function Reports() {
   </>;
 }
 
-const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports };
+const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports };
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");

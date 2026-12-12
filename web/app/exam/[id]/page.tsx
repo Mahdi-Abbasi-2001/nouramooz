@@ -56,7 +56,7 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
         <div className="stack">
           <div className="card" style={{ alignItems: "center" }}><Ring value={result.score / 100} /><h2>{fa(result.correct)} از {fa(result.total)} درست</h2></div>
           <div className="card"><b>به تفکیک مبحث</b>
-            {result.per_topic.map((t: any) => <div key={t.topic}><div className="row"><span>{t.topic}</span><span className="muted">{fa(t.correct)} از {fa(t.total)}</span></div><Meter value={t.correct / t.total} /></div>)}
+            {result.per_topic.map((t: any) => <div key={t.topic}><div className="row">{t.topic_id ? <a href={`/topics/${t.topic_id}`}>{t.topic}</a> : <span>{t.topic}</span>}<span className="muted">{fa(t.correct)} از {fa(t.total)}</span></div><Meter value={t.correct / t.total} /></div>)}
           </div>
           {result.items.map((it: any, n: number) => (
             <div className="card" key={it.question_id}>
@@ -65,6 +65,7 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
               {!it.is_correct && it.chosen_index != null && <Option index={it.chosen_index} text={it.options[it.chosen_index]} state="bad" disabled />}
               <Option index={it.correct_index} text={it.options[it.correct_index]} state="good" disabled />
               <Explanation text={it.explanation} citation={it.citation} />
+              {!it.is_correct && <a href={`/tutor?question=${it.question_id}`}>از استاد هوشمند بپرس ←</a>}
             </div>))}
           <p className="muted">پاسخ‌های اشتباه به کارت مرور اضافه شدند.</p>
           <a className="btn" href="/review">مرور امروز</a><a className="btn ghost" href="/dashboard">درس‌ها</a>
