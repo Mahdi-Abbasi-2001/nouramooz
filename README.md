@@ -1,0 +1,62 @@
+# Nouramooz (نورآموز)
+
+AI study companion for Payame Noor University students: turns past exam papers into a structured question bank,
+shows which topics and questions repeat, builds PNU-style mock exams, explains mistakes with textbook page
+citations, and schedules spaced review (FSRS). Web app + Bale bot.
+
+Status: **base complete, minimal UI** (stage A). The UI/UX will be redesigned (stage B) and then implemented (stage C).
+See `docs/design-pack.md` for the screens, flows and API contract to design against.
+
+## Run locally (no Docker, no LLM key needed for the demo)
+
+```bash
+# API
+cd api && uv venv --python 3.12 .venv && uv pip install -p .venv -e ".[dev]"
+export DATABASE_URL=sqlite:///./demo.db ADMIN_PHONES=09120000000 JOBS_INLINE=true
+.venv/bin/python -m scripts.seed_demo          # demo course with 3 terms of questions
+.venv/bin/uvicorn app.main:app --port 8000
+
+# Web (new terminal)
+cd web && npm install && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+```
+
+Open http://localhost:3000. Log in with any mobile number; the dev OTP code is `12345`
+(the number in `ADMIN_PHONES` gets admin rights).
+
+## Run everything with Docker
+
+```bash
+cp .env.example .env     # fill LLM_* values, JWT_SECRET, BOT_SECRET, BALE_BOT_TOKEN
+docker compose up --build
+```
+
+## Real papers (needs an LLM)
+
+Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_VISION_MODEL`, `EMBEDDING_MODEL` to any OpenAI-compatible
+endpoint reachable from Iran. Then in `/admin`: create the course and its topics (chapters of the textbook),
+upload a past paper, review the parsed questions (lowest confidence first), approve, then press
+"update repeat grouping". Upload textbook text via `POST /admin/courses/{id}/book` to ground explanations.
+
+## OCR engine choice
+
+`python -m scripts.ocr_benchmark data/ocr_gold --engines tesseract vision_llm` compares engines by character error
+rate on hand-transcribed pages (`page01.png` + `page01.txt`). Set `OCR_ENGINE` to the winner.
+
+## Tests
+
+```bash
+cd api && .venv/bin/python -m pytest        # API flow tests use a fake LLM
+cd bot && ../api/.venv/bin/python -m pytest test_bot.py --rootdir .
+cd web && npx tsc --noEmit
+```
+
+## Layout
+
+`api/` FastAPI + SQLAlchemy (pipeline in `app/pipeline`, OCR engines in `app/ocr`, FSRS in `app/srs`) ·
+`web/` Next.js minimal UI · `bot/` Bale bot · `docs/` design pack and OpenAPI · `infra/` reserved for deploy config.
+
+## Before launch (not done yet)
+
+Alembic migrations (tables are created at startup), a real SMS provider for OTP (`send_sms` in `routers/auth.py`),
+Redis-backed OTP storage and rate limits, Iranian cloud deployment (Liara/ArvanCloud), HTTPS, backups,
+and permission from the PNU cultural office for using past papers.

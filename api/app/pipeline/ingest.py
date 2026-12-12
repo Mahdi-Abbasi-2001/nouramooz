@@ -69,9 +69,11 @@ def process_paper(db: Session, paper_id: int, llm: LLM | None = None,
             paper.course_id = course.id
         paper.term = paper.term or (parsed.term or "")
 
+        page_ids = {p.number: p.id for p in pages}
         created: list[Question] = []
         for pq in parsed.questions:
-            q = Question(course_id=paper.course_id, paper_id=paper.id, term=paper.term,
+            q = Question(course_id=paper.course_id, paper_id=paper.id, page_id=page_ids.get(pq.page),
+                         term=paper.term,
                          number=pq.number, text=pq.text, options=pq.options,
                          correct_index=pq.correct_index, confidence=parse.question_confidence(pq),
                          status="pending")

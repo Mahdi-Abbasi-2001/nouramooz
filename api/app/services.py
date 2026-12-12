@@ -92,7 +92,7 @@ def build_exam(db: Session, course: Course, kind: str, topic_id: int | None = No
         by_topic[q.topic_id].append(q)
     chosen: list[Question] = []
     total = len(unique)
-    for tid, items in by_topic.items():
+    for items in by_topic.values():
         take = max(1, round(n * len(items) / total))
         chosen.extend(items[:take])
     rng.shuffle(chosen)

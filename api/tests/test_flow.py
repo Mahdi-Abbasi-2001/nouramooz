@@ -137,3 +137,24 @@ def test_bad_uploads_and_otp(client, admin):
     assert r.status_code == 422
     assert client.post("/auth/verify", json={"phone": "09123334444", "code": "00000"}).status_code == 401
     assert client.post("/auth/request-otp", json={"phone": "123"}).status_code == 422
+
+
+def test_student_submission_waits_for_admin_and_bot_digest(client, admin, student):
+    r = client.post("/papers/submit", headers=student, data={"term": "14031"},
+                    files={"file": ("p.png", png_bytes(50), "image/png")})
+    assert r.status_code == 200 and r.json()["status"] == "submitted"
+    papers = client.get("/admin/papers", headers=admin).json()
+    assert papers[0]["status"] == "submitted"  # not processed until an admin decides
+
+    # bot linking via code + shared secret
+    code = client.post("/auth/bale-link-code", headers=student).json()["code"]
+    bad = client.post("/auth/bot/link", params={"chat_id": "42", "code": code})
+    assert bad.status_code == 403
+    ok = client.post("/auth/bot/link", params={"chat_id": "42", "code": code},
+                     headers={"X-Bot-Secret": "dev-bot-secret"})
+    assert ok.status_code == 200
+    tok = client.post("/auth/bot/token", params={"chat_id": "42"},
+                      headers={"X-Bot-Secret": "dev-bot-secret"}).json()["token"]
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {tok}"}).json()["bale_linked"]
+    digest = client.get("/bot/digest", headers={"X-Bot-Secret": "dev-bot-secret"}).json()
+    assert digest == [{"chat_id": "42", "due_cards": 0, "days_to_exam": None}]

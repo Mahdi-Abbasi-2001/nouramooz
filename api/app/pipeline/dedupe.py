@@ -24,7 +24,7 @@ def embed_questions(db: Session, llm: LLM, questions: list[Question]) -> None:
     if not todo:
         return
     vectors = llm.embed([question_text_for_embedding(q) for q in todo])
-    for q, v in zip(todo, vectors):
+    for q, v in zip(todo, vectors, strict=True):
         q.embedding = v
 
 

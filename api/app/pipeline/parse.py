@@ -9,6 +9,7 @@ PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 
 class ParsedQuestion(BaseModel):
     number: int | None = None
+    page: int | None = None
     text: str = Field(min_length=3)
     options: list[str] = Field(default_factory=list)
     correct_index: int | None = None

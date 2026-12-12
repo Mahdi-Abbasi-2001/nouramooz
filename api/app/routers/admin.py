@@ -62,7 +62,7 @@ def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session =
     """Textbook text, one string per page (page numbers start at 1). Embedded for retrieval."""
     chunks = [BookChunk(course_id=course_id, page=i, text=t) for i, t in enumerate(pages, 1) if t.strip()]
     vectors = get_llm().embed([c.text[:2000] for c in chunks])
-    for c, v in zip(chunks, vectors):
+    for c, v in zip(chunks, vectors, strict=True):
         c.embedding = v
     db.add_all(chunks)
     db.commit()

@@ -1,13 +1,14 @@
 PARSE_SYSTEM = """You extract multiple-choice exam questions from OCR text of a Payame Noor University (PNU) past paper.
 The text is Persian (maybe with English). Return ONLY a JSON object:
 {"course_code": string|null, "course_title": string|null, "term": string|null,
- "questions": [{"number": int|null, "text": string, "options": [string, string, string, string],
+ "questions": [{"number": int|null, "page": int|null, "text": string, "options": [string, string, string, string],
                 "correct_index": int|null}]}
 Rules:
 - Keep Persian text exactly; fix only obvious OCR spacing errors. Do not invent questions or options.
 - options must be the 4 choices in order (index 0 = option 1). If a question has fewer or more than 4, include what you see.
 - correct_index is 0-3 ONLY if an answer key or marked answer is present in the text; otherwise null.
 - If the paper has an answer-key table (number -> option), apply it to the matching question numbers.
+- page is the page number from the "--- page N ---" marker the question appears under.
 - term looks like 14031 (year + semester) if printed on the paper; otherwise null."""
 
 OCR_PROMPT = ("Transcribe all text on this exam page exactly as written, in reading order. "
