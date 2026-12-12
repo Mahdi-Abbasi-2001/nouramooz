@@ -134,6 +134,7 @@ function Editor({ q, topics, onDone }: { q: any; topics: any[]; onDone: () => vo
     <div className="stack"><span className="muted">صفحه اصلی{q.term ? ` · ترم ${fa(q.term)}` : ""}</span>{q.page_id ? <PageImage pageId={q.page_id} /> : <p className="muted">صفحه مشخص نیست.</p>}</div>
     <div className="card">
       <div className="row"><b>متن سؤال</b><span className="pill">اطمینان {pct(q.confidence)}</span></div>
+      {q.page_id && <p className="muted">متن و پاسخ درست را با تصویر صفحه مقایسه کن؛ خواندن رقم‌های فارسی خطا دارد.</p>}
       <textarea rows={3} dir="auto" aria-label="متن سؤال" value={text} onChange={e => setText(e.target.value)} />
       {options.map((o, i) => (
         <div className="row" style={{ flexWrap: "nowrap" }} key={i}>

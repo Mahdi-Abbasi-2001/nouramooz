@@ -13,6 +13,15 @@ from ..ocr import get_engine
 from ..ocr.base import OCREngine
 from . import dedupe, parse, tagging
 
+# Tesseract often confuses Persian digits, and the parser may "repair" a damaged answer key.
+# Cap the confidence so a reviewer compares these answers with the page image.
+OCR_CONFIDENCE_CAP = 0.7
+
+
+def _confidence(q: parse.ParsedQuestion, ocr: OCREngine) -> float:
+    c = parse.question_confidence(q)
+    return min(c, OCR_CONFIDENCE_CAP) if ocr.name == "tesseract" else c
+
 
 def render_pages(file_path: str, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -75,7 +84,7 @@ def process_paper(db: Session, paper_id: int, llm: LLM | None = None,
             q = Question(course_id=paper.course_id, paper_id=paper.id, page_id=page_ids.get(pq.page),
                          term=paper.term,
                          number=pq.number, text=pq.text, options=pq.options,
-                         correct_index=pq.correct_index, confidence=parse.question_confidence(pq),
+                         correct_index=pq.correct_index, confidence=_confidence(pq, ocr),
                          status="pending")
             db.add(q)
             created.append(q)

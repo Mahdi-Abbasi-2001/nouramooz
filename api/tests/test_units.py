@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.llm.client import extract_json, local_embedding
 from app.pipeline.dedupe import cosine
+from app.pipeline.ingest import OCR_CONFIDENCE_CAP, _confidence
 from app.pipeline.parse import ParsedQuestion, normalize_code, question_confidence
 from app.security import normalize_phone
 from app.srs import fsrs_wrapper as srs
@@ -47,3 +48,12 @@ def test_local_embedding_matches_reprints_not_other_questions():
     other = local_embedding("پایتخت ایران کدام شهر است؟ | تهران | شیراز")
     assert cosine(a, reprint) > 0.92
     assert cosine(a, other) < 0.6
+
+
+def test_tesseract_questions_are_flagged_for_review():
+    good = ParsedQuestion(text="کدام گزینه درست است؟", options=["a", "b", "c", "d"], correct_index=1)
+
+    class Ocr:
+        name = "tesseract"
+
+    assert _confidence(good, Ocr()) == OCR_CONFIDENCE_CAP
