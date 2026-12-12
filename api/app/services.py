@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import Course, Question, ReviewCard, Topic
+from .models import Answer, Course, ExamAttempt, Question, ReviewCard, Topic
 from .schemas import QuestionOut
 from .srs import fsrs_wrapper as srs
 
@@ -116,18 +116,54 @@ def upsert_card(db: Session, user_id: int, q: Question, correct: bool) -> Review
                           fsrs_state=state, due=due, reps=0, lapses=0)
         db.add(card)
     state, due = srs.review(card.fsrs_state, "good" if correct else "again")
-    card.fsrs_state, card.due = state, due
+    card.fsrs_state, card.due = {**state, "last_correct": correct}, due
     card.reps += 1
     if not correct:
         card.lapses += 1
     return card
 
 
+GUESS = 0.25  # chance of getting an unseen four-option question right
+
+
 def readiness(db: Session, user_id: int, course_id: int, at: datetime | None = None) -> float | None:
-    """Mean recall probability of this student's cards on the exam day (or today)."""
-    cards = db.scalars(select(ReviewCard).where(ReviewCard.user_id == user_id,
-                                                ReviewCard.course_id == course_id)).all()
-    if not cards:
-        return None
+    """Expected share of the course's distinct questions the student would answer correctly.
+
+    Per question (repeat-group twins count once), using the latest answer: wrong = 0,
+    right = 1 (or the FSRS recall probability at `at` if it has a review card), never answered = a guess.
+    None until the student has answered something.
+    """
     at = at or datetime.now(timezone.utc)
-    return round(sum(srs.retrievability(c.fsrs_state, at) for c in cards) / len(cards), 3)
+    qs = db.scalars(approved(course_id)).all()
+    ids = {q.id for q in qs}
+    latest: dict[int, tuple[datetime, bool]] = {}
+    for a in db.scalars(select(Answer).join(ExamAttempt, ExamAttempt.id == Answer.attempt_id)
+                        .where(ExamAttempt.user_id == user_id, ExamAttempt.course_id == course_id,
+                               Answer.chosen_index.is_not(None))):
+        when = aware(a.answered_at)
+        if a.question_id in ids and (a.question_id not in latest or when >= latest[a.question_id][0]):
+            latest[a.question_id] = (when, a.is_correct)
+    cards = {c.question_id: c for c in db.scalars(select(ReviewCard).where(
+        ReviewCard.user_id == user_id, ReviewCard.course_id == course_id))}
+    for qid, c in cards.items():  # answers given in daily review live on the card
+        state = c.fsrs_state or {}
+        if qid in ids and "last_correct" in state and state.get("last_review"):
+            when = aware(datetime.fromisoformat(state["last_review"]))
+            if qid not in latest or when >= latest[qid][0]:
+                latest[qid] = (when, state["last_correct"])
+    if not latest:
+        return None
+
+    items: dict[tuple[str, int], list[int]] = defaultdict(list)
+    for q in qs:
+        items[("group", q.repeat_group_id) if q.repeat_group_id else ("one", q.id)].append(q.id)
+    total = 0.0
+    for members in items.values():
+        seen = [(latest[m][0], latest[m][1], m) for m in members if m in latest]
+        if not seen:
+            total += GUESS
+            continue
+        _, correct, qid = max(seen)
+        if correct:
+            total += srs.retrievability(cards[qid].fsrs_state, at) if qid in cards else 1.0
+    return round(total / len(items), 3)

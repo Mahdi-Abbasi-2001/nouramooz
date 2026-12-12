@@ -58,7 +58,7 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
                 <Ring value={forecast} />
                 <div>
                   <b>{progress.readiness_on_exam_day != null ? "آمادگی در روز امتحان" : "آمادگی امروز"}</b>
-                  <div className="muted">{forecast == null ? "بعد از اولین آزمون نمایش داده می‌شود" : "بر اساس کارت‌های مرور تو"}</div>
+                  <div className="muted">{forecast == null ? "بعد از اولین آزمون نمایش داده می‌شود" : "بر اساس پاسخ‌های تو"}</div>
                   <div className="muted">{fa(progress.due_cards)} کارت برای مرور امروز</div>
                 </div>
               </div>

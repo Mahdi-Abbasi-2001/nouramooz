@@ -191,3 +191,25 @@ def test_design_data_per_term_counts_drafts_and_report_text(client, admin, stude
 
     client.post(f"/questions/{drafts[0]['question_id']}/report", headers=student, json={"reason": "غلط"})
     assert client.get("/admin/reports", headers=admin).json()[0]["question_text"] == drafts[0]["question_text"]
+
+
+def test_readiness_is_low_after_wrong_answers_and_rises_when_corrected(client, admin, student, fresh_db):
+    FakeLLM.papers = {"A": paper("14021", OTHER)}
+    FakeLLM.term_a_images.clear()
+    cid = setup_course(client, admin)
+    upload(client, admin, 10, "A", "14021")
+    for q in client.get("/admin/questions", headers=admin).json():
+        client.patch(f"/admin/questions/{q['id']}", headers=admin, json={"status": "approved"})
+    assert client.get(f"/review/progress/{cid}", headers=student).json()["readiness_today"] is None
+
+    def take(choose):
+        ex = client.post("/exams", headers=student, json={"course_id": cid, "kind": "mock"}).json()
+        for q in ex["questions"]:
+            right = client.get(f"/questions/{q['id']}", headers=student).json()["correct_index"]
+            client.post(f"/exams/{ex['attempt_id']}/answer", headers=student,
+                        json={"question_id": q["id"], "chosen_index": choose(right)})
+        client.post(f"/exams/{ex['attempt_id']}/finish", headers=student)
+        return client.get(f"/review/progress/{cid}", headers=student).json()["readiness_today"]
+
+    assert take(lambda right: (right + 1) % 4) == 0
+    assert take(lambda right: right) > 0.5
