@@ -22,8 +22,10 @@ from ..models import (
     ExamAttempt,
     Explanation,
     Job,
+    Lesson,
     Page,
     Paper,
+    PostReport,
     Question,
     QuestionReport,
     ReviewCard,
@@ -31,6 +33,7 @@ from ..models import (
     Ticket,
     Topic,
     User,
+    now,
 )
 from ..pipeline import approve, dedupe, tagging
 from ..schemas import CourseIn, QuestionAdmin, QuestionNew, QuestionPatch, TopicIn
@@ -96,6 +99,9 @@ def delete_topic(topic_id: int, db: Session = Depends(get_db)):
     if not topic:
         raise HTTPException(404, "Topic not found")
     db.execute(update(Question).where(Question.topic_id == topic.id).values(topic_id=None))
+    lesson = db.get(Lesson, topic.id)
+    if lesson:
+        db.delete(lesson)
     db.delete(topic)
     db.commit()
     return {"ok": True}
@@ -282,6 +288,43 @@ def finalize_course(course_id: int, db: Session = Depends(get_db)):
     return {"questions": len(qs), "new_group_members": groups}
 
 
+@router.post("/courses/{course_id}/lessons")
+def make_lessons(course_id: int):
+    """Draft a study note for every topic of the course that has none published."""
+    jobs.enqueue(jobs.job_generate_lessons, course_id)
+    return {"queued": True}
+
+
+@router.get("/lessons")
+def list_lessons(course_id: int | None = None, db: Session = Depends(get_db)):
+    stmt = select(Lesson, Topic).join(Topic, Topic.id == Lesson.topic_id).order_by(Topic.course_id, Topic.id)
+    if course_id:
+        stmt = stmt.where(Topic.course_id == course_id)
+    return [{"topic_id": t.id, "topic": t.title, "course_id": t.course_id, "course": t.course.title,
+             "summary": x.summary, "points": x.points, "pitfalls": x.pitfalls, "status": x.status}
+            for x, t in db.execute(stmt)]
+
+
+class LessonPatch(BaseModel):
+    summary: str = Field(min_length=10, max_length=4000)
+    points: list[str]
+    pitfalls: list[str]
+    status: str = Field(pattern="^(draft|published)$")
+
+
+@router.put("/lessons/{topic_id}")
+def save_lesson(topic_id: int, body: LessonPatch, db: Session = Depends(get_db)):
+    lesson = db.get(Lesson, topic_id)
+    if not lesson:
+        raise HTTPException(404, "Lesson not found")
+    lesson.summary, lesson.status = body.summary.strip(), body.status
+    lesson.points = [p.strip() for p in body.points if p.strip()]
+    lesson.pitfalls = [p.strip() for p in body.pitfalls if p.strip()]
+    lesson.updated_at = now()
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/courses/{course_id}/explanations")
 def make_explanations(course_id: int):
     jobs.enqueue(jobs.job_generate_explanations, course_id)
@@ -432,6 +475,9 @@ def _todo(db: Session) -> dict:
             "reports": count(QuestionReport, QuestionReport.resolved.is_(False)),
             "failed_jobs": count(Job, Job.status == "failed"),
             "running_jobs": count(Job, Job.status.in_(["queued", "running"])),
+            "lessons": db.scalar(select(func.count()).select_from(Lesson).where(Lesson.status == "draft")),
+            "posts": db.scalar(select(func.count(func.distinct(PostReport.post_id)))
+                               .where(PostReport.resolved.is_(False))),
             "explanations": db.scalar(select(func.count()).select_from(Explanation)
                                       .where(Explanation.status == "draft")),
             "pending": [{"course_id": i, "course": t, "count": n} for i, t, n in pending]}

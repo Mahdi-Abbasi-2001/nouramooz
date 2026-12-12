@@ -99,7 +99,9 @@ def finish(attempt_id: int, db: Session = Depends(get_db), user: User = Depends(
         log_event(db, user.id, "exam_finish", course_id=a.course_id, kind=a.kind, score=a.score)
     db.commit()
     return {"score": a.score, "correct": correct_count, "total": len(a.question_ids),
-            "per_topic": [{"topic": k, "correct": v[0], "total": v[1]} for k, v in per_topic.items()],
+            "per_topic": [{"topic": k, "correct": v[0], "total": v[1],
+                           "topic_id": next((i for i, t in topics.items() if t == k), None)}
+                          for k, v in per_topic.items()],
             "items": items}
 
 

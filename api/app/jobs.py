@@ -33,6 +33,26 @@ def job_parse(job_id: int) -> None:
         db.close()
 
 
+def job_generate_lessons(course_id: int) -> None:
+    from sqlalchemy import select
+
+    from .llm.client import get_llm
+    from .models import Topic
+    from .pipeline import lessons
+
+    db = SessionLocal()
+    try:
+        llm = get_llm()
+        for topic in db.scalars(select(Topic).where(Topic.course_id == course_id)).all():
+            try:
+                lessons.generate(db, llm, topic)
+                db.commit()  # keep each finished lesson even if a later one fails
+            except ValueError:
+                db.rollback()
+    finally:
+        db.close()
+
+
 def job_generate_explanations(course_id: int) -> int:
     """Draft explanations for every approved question that has a key and none yet."""
     from sqlalchemy import select

@@ -73,6 +73,11 @@ def today(course_id: int, db: Session = Depends(get_db), user: User = Depends(cu
             db.add(plan)
             log_event(db, user.id, "coach_plan", course_id=course_id, items=len(items))
             db.commit()
+    elif not any(i["type"] == "review" for i in plan.items):
+        review = [i for i in coach.build_items(db, user.id, course_id, minutes) if i["type"] == "review"]
+        if review:  # appended, so the other items keep their positions
+            plan.items = [*plan.items, *review]
+            db.commit()
     days = coach.days_to_exam(db, user.id, course_id)
     return {"day": coach.today(), "minutes": minutes,
             "cram": days is not None and days <= coach.CRAM_DAYS,
