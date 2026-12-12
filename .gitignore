@@ -13,3 +13,5 @@ data/uploads/
 *.db
 api/data/
 *.db-journal
+*.db-wal
+*.db-shm
