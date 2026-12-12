@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from app.llm.client import extract_json
+from app.llm.client import extract_json, local_embedding
 from app.pipeline.dedupe import cosine
 from app.pipeline.parse import ParsedQuestion, normalize_code, question_confidence
 from app.security import normalize_phone
@@ -39,3 +39,11 @@ def test_fsrs_wrong_answer_comes_back_sooner_than_right_answer():
     # recall probability drops over time
     later = datetime.now(timezone.utc) + timedelta(days=30)
     assert srs.retrievability(good_state, later) < srs.retrievability(good_state)
+
+
+def test_local_embedding_matches_reprints_not_other_questions():
+    a = local_embedding("کدام گزینه زمان حال کامل است؟ | She goes | She has gone")
+    reprint = local_embedding("كدام گزينه زمان حال كامل است ؟ | She goes | She has gone")
+    other = local_embedding("پایتخت ایران کدام شهر است؟ | تهران | شیراز")
+    assert cosine(a, reprint) > 0.92
+    assert cosine(a, other) < 0.6

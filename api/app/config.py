@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_vision_model: str = ""
-    embedding_model: str = ""
+    embedding_model: str = ""  # empty or "local": on-device character-trigram similarity
 
     ocr_engine: str = "vision_llm"
     jobs_inline: bool = False  # run jobs in-process (dev/tests) instead of the RQ worker

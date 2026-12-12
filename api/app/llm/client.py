@@ -1,7 +1,9 @@
 """Single OpenAI-compatible client. Any provider reachable from Iran works via LLM_BASE_URL."""
 import base64
 import json
+import math
 import re
+import zlib
 from typing import Protocol
 
 from ..config import get_settings
@@ -25,6 +27,20 @@ def extract_json(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
+_LETTERS = str.maketrans("يكۀة۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\u200c", "یکهه01234567890123456789 ")
+
+
+def local_embedding(text: str, size: int = 512) -> list[float]:
+    """Character-trigram vector, computed on this machine. Good at spotting the same question
+    printed again (OCR noise, Arabic/Persian letter variants); it does not understand paraphrases."""
+    t = " ".join(text.translate(_LETTERS).lower().split())
+    v = [0.0] * size
+    for i in range(max(len(t) - 2, 1)):
+        v[zlib.crc32(t[i : i + 3].encode()) % size] += 1.0
+    norm = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [round(x / norm, 5) for x in v]
+
+
 class OpenAICompatLLM:
     def __init__(self):
         from openai import OpenAI
@@ -39,6 +55,8 @@ class OpenAICompatLLM:
         r = self.client.chat.completions.create(
             model=self.s.llm_model,
             temperature=0,
+            max_tokens=8192,  # a whole paper of questions comes back in one reply
+            response_format={"type": "json_object"},
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         )
         return extract_json(r.choices[0].message.content or "")
@@ -56,6 +74,8 @@ class OpenAICompatLLM:
         return r.choices[0].message.content or ""
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        if self.s.embedding_model in ("", "local"):  # providers like DeepSeek have no embeddings
+            return [local_embedding(t) for t in texts]
         out: list[list[float]] = []
         for i in range(0, len(texts), 64):
             r = self.client.embeddings.create(model=self.s.embedding_model, input=texts[i : i + 64])
