@@ -28,6 +28,7 @@ from ..models import (
     QuestionReport,
     ReviewCard,
     Teacher,
+    Ticket,
     Topic,
     User,
 )
@@ -243,7 +244,8 @@ def patch_question(question_id: int, body: QuestionPatch, db: Session = Depends(
     if text_changed:
         q.embedding = None
         q.repeat_group_id = None
-    if q.status == "approved" and (q.course_id is None or len(q.options) != 4):
+    if q.status == "approved" and (q.course_id is None or len(q.options) != 4
+                                   or not all(str(o).strip() for o in q.options)):
         raise HTTPException(422, "Approved questions need a course and exactly 4 options")
     db.commit()
     return q
@@ -418,6 +420,23 @@ def remove_teacher(user_id: int, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
+def _todo(db: Session) -> dict:
+    """What is waiting for an admin."""
+    def count(model, *where) -> int:
+        return db.scalar(select(func.count(model.id)).where(*where))
+
+    pending = db.execute(
+        select(Course.id, Course.title, func.count(Question.id)).join(Question, Question.course_id == Course.id)
+        .where(Question.status == "pending").group_by(Course.id, Course.title)).all()
+    return {"tickets": count(Ticket, Ticket.status == "open"),
+            "reports": count(QuestionReport, QuestionReport.resolved.is_(False)),
+            "failed_jobs": count(Job, Job.status == "failed"),
+            "running_jobs": count(Job, Job.status.in_(["queued", "running"])),
+            "explanations": db.scalar(select(func.count()).select_from(Explanation)
+                                      .where(Explanation.status == "draft")),
+            "pending": [{"course_id": i, "course": t, "count": n} for i, t, n in pending]}
+
+
 # ---------- Harekat evidence ----------
 @router.get("/stats")
 def stats(db: Session = Depends(get_db)):
@@ -440,4 +459,5 @@ def stats(db: Session = Depends(get_db)):
     return {"users": users, "active_last_7_days": active7, "returning_users": returning,
             "mock_exams_finished": exams, "answers_given": answers, "courses": courses,
             "open_reports": db.scalar(select(func.count(QuestionReport.id)).where(
-                QuestionReport.resolved.is_(False)))}
+                QuestionReport.resolved.is_(False))),
+            "todo": _todo(db)}

@@ -8,7 +8,7 @@ import Jobs from "./jobs";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "آمار", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
+const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
 type Tab = keyof typeof TABS;
 
 /** Run an action, show its outcome, then reload the section. */
@@ -26,17 +26,45 @@ function Guard({ load, children }: { load: { data: any; error: string; reload: (
   return load.data ? <>{children(load.data)}</> : <Loading />;
 }
 
+/** Everything waiting for an admin, most urgent first. */
+function Waiting({ todo }: { todo: any }) {
+  const items: [number, string, string, string][] = [
+    [todo.tickets, "درخواست باز", "tickets", "استاد یا دانشجو منتظر جواب است"],
+    [todo.reports, "گزارش خطا", "reports", "دانشجویی در سؤالی اشتباه دیده است"],
+    [todo.failed_jobs, "پردازش ناموفق", "jobs", "جزوه‌ای خوانده نشد"],
+    ...todo.pending.map((p: any): [number, string, string, string] => [p.count, `سؤال در انتظار: ${p.course}`, `bank-${p.course_id}`, "تا تأیید نشود دانشجو نمی‌بیند"]),
+    [todo.explanations, "توضیح پیش‌نویس", "explanations", "آماده بازبینی"],
+  ];
+  const open = items.filter(i => i[0] > 0);
+  return (
+    <section className="card today-plan">
+      <h2>این‌ها منتظر تو هستند</h2>
+      {todo.running_jobs > 0 && <a href="#jobs">{fa(todo.running_jobs)} پردازش در حال انجام است ←</a>}
+      {open.length === 0 ? <span className="muted">کاری در انتظار نیست.</span> : open.map(([count, label, tab, why]) => (
+        <div className="plan-item" key={tab}><div className="row"><span><b>{fa(count)} {label}</b> <span className="muted">{why}</span></span><a className="btn ghost small" href={`#${tab}`}>رسیدگی</a></div></div>))}
+    </section>
+  );
+}
+
 function Stats() {
   const load = useLoad(() => api("/admin/stats"), []);
   return <Guard load={load}>{s => <>
+    <Waiting todo={s.todo} />
     <div className="kpis">
       {[[s.users, "کاربر"], [s.active_last_7_days, "فعال در ۷ روز"], [s.returning_users, "کاربر بازگشتی"], [s.mock_exams_finished, "آزمون تمام‌شده"], [s.answers_given, "پاسخ ثبت‌شده"], [s.open_reports, "گزارش باز"]]
         .map(([v, l]) => <div className="card" key={l as string}><b>{fa(v)}</b><span className="muted">{l}</span></div>)}
     </div>
-    <div className="card table"><table><thead><tr><th>درس</th><th>سؤال</th><th>ترم</th><th>نرخ تکرار</th></tr></thead>
+    <div className="card table"><h2>درس‌ها</h2><table><thead><tr><th>درس</th><th>سؤال</th><th>ترم</th><th>نرخ تکرار</th></tr></thead>
       <tbody>{s.courses.map((c: any) => <tr key={c.course}><td>{c.course}</td><td>{fa(c.approved_questions)}</td><td>{fa(c.terms)}</td><td>{pct(c.repetition_rate)}</td></tr>)}</tbody></table></div>
   </>}</Guard>;
 }
+
+/** Navigation, in the same side column the other dashboards use. */
+const GROUPS: [string, Tab[]][] = [
+  ["", ["stats"]],
+  ["محتوا", ["bank", "jobs", "courses", "review", "explanations"]],
+  ["کاربران", ["teachers", "tickets", "reports"]],
+];
 
 function TopicRow({ topic, run }: { topic: any; run: (action: () => Promise<any>, done: string) => unknown }) {
   const [title, setTitle] = useState<string>(topic.title);
@@ -97,7 +125,7 @@ function PageImage({ pageId }: { pageId: number }) {
 
 function Editor({ q, topics, onDone }: { q: any; topics: any[]; onDone: () => void }) {
   const [text, setText] = useState<string>(q.text);
-  const [options, setOptions] = useState<string[]>(q.options);
+  const [options, setOptions] = useState<string[]>(() => [0, 1, 2, 3].map(i => q.options[i] ?? "")); // some were read with no options
   const [correct, setCorrect] = useState<number | null>(q.correct_index);
   const [topic, setTopic] = useState<number | null>(q.topic_id);
   const [err, setErr] = useState("");
@@ -204,9 +232,17 @@ export default function Admin() {
   const Section = SECTIONS[tab];
   return (
     <main>
-      <div className="admin">
-        <div className="side">{(Object.keys(TABS) as Tab[]).map(k => <button key={k} className={tab === k ? "on" : ""} onClick={() => { location.hash = k; setTab(k); }}>{TABS[k]}</button>)}</div>
-        <div className="stack"><h1>{TABS[tab]}</h1><Section /></div>
+      <div className="stack">
+        <h1>{TABS[tab]}</h1>
+        <div className="cols admin side-first">
+          <div className="stack"><Section /></div>
+          <nav className="card side" aria-label="بخش‌های مدیریت">
+            {GROUPS.map(([title, keys]) => <div className="group" key={title}>
+              {title && <span className="muted">{title}</span>}
+              {keys.map(k => <button key={k} className={tab === k ? "on" : ""} onClick={() => { location.hash = k; setTab(k); }}>{TABS[k]}</button>)}
+            </div>)}
+          </nav>
+        </div>
       </div>
     </main>
   );
