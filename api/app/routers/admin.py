@@ -1,0 +1,228 @@
+import shutil
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import jobs, services
+from ..config import get_settings
+from ..db import get_db
+from ..deps import admin_user
+from ..llm.client import get_llm
+from ..models import (
+    Answer,
+    BookChunk,
+    Course,
+    CourseAlias,
+    Event,
+    ExamAttempt,
+    Explanation,
+    Page,
+    Paper,
+    Question,
+    QuestionReport,
+    Topic,
+    User,
+)
+from ..pipeline import dedupe, tagging
+from ..schemas import CourseIn, QuestionAdmin, QuestionPatch, TopicIn
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(admin_user)])
+
+
+# ---------- courses, topics, aliases ----------
+@router.post("/courses")
+def create_course(body: CourseIn, db: Session = Depends(get_db)):
+    c = Course(**body.model_dump())
+    db.add(c)
+    db.commit()
+    return {"id": c.id}
+
+
+@router.post("/courses/{course_id}/topics")
+def add_topic(course_id: int, body: TopicIn, db: Session = Depends(get_db)):
+    t = Topic(course_id=course_id, **body.model_dump())
+    db.add(t)
+    db.commit()
+    return {"id": t.id}
+
+
+@router.post("/courses/{course_id}/aliases")
+def add_alias(course_id: int, alias_code: str, db: Session = Depends(get_db)):
+    db.add(CourseAlias(course_id=course_id, alias_code=alias_code))
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/courses/{course_id}/book")
+def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session = Depends(get_db)):
+    """Textbook text, one string per page (page numbers start at 1). Embedded for retrieval."""
+    chunks = [BookChunk(course_id=course_id, page=i, text=t) for i, t in enumerate(pages, 1) if t.strip()]
+    vectors = get_llm().embed([c.text[:2000] for c in chunks])
+    for c, v in zip(chunks, vectors):
+        c.embedding = v
+    db.add_all(chunks)
+    db.commit()
+    return {"chunks": len(chunks)}
+
+
+# ---------- papers ----------
+@router.post("/papers")
+def upload_paper(file: UploadFile = File(...), course_id: int | None = Form(None),
+                 term: str = Form(""), source: str = Form(""), db: Session = Depends(get_db)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in {".pdf", ".png", ".jpg", ".jpeg"}:
+        raise HTTPException(422, "Upload a PDF, PNG or JPG file")
+    dest_dir = Path(get_settings().upload_dir) / "papers"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / f"{uuid.uuid4().hex}{ext}"
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out)
+    paper = Paper(course_id=course_id, term=term, source=source, file_path=str(dest))
+    db.add(paper)
+    db.commit()
+    jobs.enqueue(jobs.job_process_paper, paper.id)
+    db.refresh(paper)
+    return {"paper_id": paper.id, "status": paper.status}
+
+
+@router.get("/papers")
+def list_papers(db: Session = Depends(get_db)):
+    rows = db.scalars(select(Paper).order_by(Paper.id.desc()).limit(200))
+    return [{"id": p.id, "course_id": p.course_id, "term": p.term, "source": p.source,
+             "status": p.status, "error": p.error} for p in rows]
+
+
+@router.post("/papers/{paper_id}/reprocess")
+def reprocess(paper_id: int, db: Session = Depends(get_db)):
+    if not db.get(Paper, paper_id):
+        raise HTTPException(404, "Paper not found")
+    jobs.enqueue(jobs.job_process_paper, paper_id)
+    return {"queued": True}
+
+
+@router.get("/pages/{page_id}")
+def page_info(page_id: int, db: Session = Depends(get_db)):
+    p = db.get(Page, page_id)
+    if not p:
+        raise HTTPException(404, "Page not found")
+    return {"id": p.id, "paper_id": p.paper_id, "number": p.number, "ocr_text": p.ocr_text,
+            "image_url": f"/admin/pages/{p.id}/image"}
+
+
+@router.get("/pages/{page_id}/image")
+def page_image(page_id: int, db: Session = Depends(get_db)):
+    from fastapi.responses import FileResponse
+
+    p = db.get(Page, page_id)
+    if not p or not Path(p.image_path).exists():
+        raise HTTPException(404, "Image not found")
+    return FileResponse(p.image_path, media_type="image/png")
+
+
+# ---------- review of parsed questions ----------
+@router.get("/questions", response_model=list[QuestionAdmin])
+def review_queue(status: str = "pending", course_id: int | None = None, limit: int = 50,
+                 db: Session = Depends(get_db)):
+    """Shakiest first, so reviewers fix the likely OCR/parse errors before the easy ones."""
+    stmt = select(Question).where(Question.status == status)
+    if course_id:
+        stmt = stmt.where(Question.course_id == course_id)
+    return db.scalars(stmt.order_by(Question.confidence, Question.id).limit(limit)).all()
+
+
+@router.patch("/questions/{question_id}", response_model=QuestionAdmin)
+def patch_question(question_id: int, body: QuestionPatch, db: Session = Depends(get_db)):
+    q = db.get(Question, question_id)
+    if not q:
+        raise HTTPException(404, "Question not found")
+    data = body.model_dump(exclude_unset=True)
+    text_changed = "text" in data or "options" in data
+    for k, v in data.items():
+        setattr(q, k, v)
+    if "correct_index" in data and data["correct_index"] is not None and not 0 <= data["correct_index"] <= 3:
+        raise HTTPException(422, "correct_index must be 0 to 3")
+    if text_changed:
+        q.embedding = None
+        q.repeat_group_id = None
+    if q.status == "approved" and (q.course_id is None or len(q.options) != 4):
+        raise HTTPException(422, "Approved questions need a course and exactly 4 options")
+    db.commit()
+    return q
+
+
+@router.post("/courses/{course_id}/finalize")
+def finalize_course(course_id: int, db: Session = Depends(get_db)):
+    """After review edits: re-embed, re-tag untagged questions and rebuild repeat groups."""
+    llm = get_llm()
+    qs = db.scalars(select(Question).where(Question.course_id == course_id,
+                                           Question.status != "rejected")).all()
+    dedupe.embed_questions(db, llm, qs)
+    for q in qs:
+        if q.topic_id is None:
+            tagging.tag_question(db, llm, q)
+    groups = dedupe.assign_repeat_groups(db, course_id)
+    db.commit()
+    return {"questions": len(qs), "new_group_members": groups}
+
+
+@router.post("/courses/{course_id}/explanations")
+def make_explanations(course_id: int):
+    jobs.enqueue(jobs.job_generate_explanations, course_id)
+    return {"queued": True}
+
+
+@router.patch("/explanations/{question_id}")
+def set_explanation(question_id: int, status: str, text: str | None = None,
+                    db: Session = Depends(get_db)):
+    e = db.scalar(select(Explanation).where(Explanation.question_id == question_id))
+    if not e or status not in {"approved", "draft", "flagged"}:
+        raise HTTPException(404, "Explanation not found")
+    e.status = status
+    if text is not None:
+        e.text = text
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/reports")
+def reports(resolved: bool = False, db: Session = Depends(get_db)):
+    rows = db.scalars(select(QuestionReport).where(QuestionReport.resolved == resolved).limit(100))
+    return [{"id": r.id, "question_id": r.question_id, "reason": r.reason} for r in rows]
+
+
+@router.post("/reports/{report_id}/resolve")
+def resolve_report(report_id: int, db: Session = Depends(get_db)):
+    r = db.get(QuestionReport, report_id)
+    if r:
+        r.resolved = True
+        db.commit()
+    return {"ok": True}
+
+
+# ---------- Harekat evidence ----------
+@router.get("/stats")
+def stats(db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    week = now - timedelta(days=7)
+    users = db.scalar(select(func.count(User.id)))
+    active7 = db.scalar(select(func.count(func.distinct(Event.user_id))).where(Event.created_at >= week))
+    exams = db.scalar(select(func.count(ExamAttempt.id)).where(ExamAttempt.finished_at.is_not(None)))
+    answers = db.scalar(select(func.count(Answer.id)))
+    # returning users = users with events on 2+ different days
+    day = func.date(Event.created_at)
+    per_user_days = db.execute(select(Event.user_id, func.count(func.distinct(day)))
+                               .where(Event.user_id.is_not(None)).group_by(Event.user_id)).all()
+    returning = sum(1 for _u, d in per_user_days if d >= 2)
+    courses = []
+    for c in db.scalars(select(Course)):
+        t = services.topic_map(db, c.id)
+        courses.append({"course": c.title, "approved_questions": t["total_questions"],
+                        "terms": len(t["terms"]), "repetition_rate": t["repetition_rate"]})
+    return {"users": users, "active_last_7_days": active7, "returning_users": returning,
+            "mock_exams_finished": exams, "answers_given": answers, "courses": courses,
+            "open_reports": db.scalar(select(func.count(QuestionReport.id)).where(
+                QuestionReport.resolved.is_(False)))}

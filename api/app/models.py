@@ -1,0 +1,196 @@
+"""Database models. Embeddings are stored as JSON lists so the base runs on SQLite and Postgres."""
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Course(Base):
+    __tablename__ = "course"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)  # canonical code
+    title: Mapped[str] = mapped_column(String(200))
+    exam_question_count: Mapped[int] = mapped_column(Integer, default=30)
+    exam_minutes: Mapped[int] = mapped_column(Integer, default=60)
+    topics: Mapped[list["Topic"]] = relationship(back_populates="course")
+
+
+class CourseAlias(Base):
+    """PNU course codes change between years; every alias maps to one canonical course."""
+    __tablename__ = "course_alias"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"))
+    alias_code: Mapped[str] = mapped_column(String(32), unique=True)
+
+
+class Topic(Base):
+    __tablename__ = "topic"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    chapter: Mapped[str] = mapped_column(String(100), default="")
+    course: Mapped[Course] = relationship(back_populates="topics")
+
+
+class Paper(Base):
+    __tablename__ = "paper"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("course.id"), nullable=True)
+    term: Mapped[str] = mapped_column(String(32), default="")  # e.g. "14031"
+    source: Mapped[str] = mapped_column(String(300), default="")
+    file_path: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="uploaded")  # uploaded|processing|parsed|failed
+    error: Mapped[str] = mapped_column(Text, default="")
+    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    pages: Mapped[list["Page"]] = relationship(back_populates="paper")
+
+
+class Page(Base):
+    __tablename__ = "page"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("paper.id"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    image_path: Mapped[str] = mapped_column(String(500))
+    ocr_text: Mapped[str] = mapped_column(Text, default="")
+    paper: Mapped[Paper] = relationship(back_populates="pages")
+
+
+class RepeatGroup(Base):
+    __tablename__ = "repeat_group"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+
+
+class Question(Base):
+    __tablename__ = "question"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("course.id"), index=True, nullable=True)
+    paper_id: Mapped[int | None] = mapped_column(ForeignKey("paper.id"), nullable=True)
+    page_id: Mapped[int | None] = mapped_column(ForeignKey("page.id"), nullable=True)
+    term: Mapped[str] = mapped_column(String(32), default="")
+    number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text)
+    options: Mapped[list] = mapped_column(JSON, default=list)  # list of 4 strings
+    correct_index: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0..3
+    confidence: Mapped[float] = mapped_column(Float, default=1.0)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|rejected
+    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    repeat_group_id: Mapped[int | None] = mapped_column(ForeignKey("repeat_group.id"), nullable=True, index=True)
+    topic_id: Mapped[int | None] = mapped_column(ForeignKey("topic.id"), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    explanation: Mapped["Explanation | None"] = relationship(back_populates="question", uselist=False)
+
+
+class Explanation(Base):
+    __tablename__ = "explanation"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"), unique=True)
+    text: Mapped[str] = mapped_column(Text)
+    citation: Mapped[str] = mapped_column(String(300), default="")  # e.g. "کتاب درسی، ص ۴۲"
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|approved|flagged
+    question: Mapped[Question] = relationship(back_populates="explanation")
+
+
+class User(Base):
+    __tablename__ = "user"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), unique=True)
+    nickname: Mapped[str] = mapped_column(String(60), default="")
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    bale_chat_id: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True)
+    link_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Enrollment(Base):
+    """A student follows a course and (optionally) has an exam date."""
+    __tablename__ = "enrollment"
+    __table_args__ = (UniqueConstraint("user_id", "course_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"))
+    exam_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ExamAttempt(Base):
+    __tablename__ = "exam_attempt"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"))
+    kind: Mapped[str] = mapped_column(String(20), default="mock")  # mock|practice|quick
+    question_ids: Mapped[list] = mapped_column(JSON, default=list)
+    minutes: Mapped[int] = mapped_column(Integer, default=60)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class Answer(Base):
+    __tablename__ = "answer"
+    __table_args__ = (UniqueConstraint("attempt_id", "question_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    attempt_id: Mapped[int] = mapped_column(ForeignKey("exam_attempt.id"), index=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    chosen_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_correct: Mapped[bool] = mapped_column(Boolean, default=False)
+    answered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ReviewCard(Base):
+    __tablename__ = "review_card"
+    __table_args__ = (UniqueConstraint("user_id", "question_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+    fsrs_state: Mapped[dict] = mapped_column(JSON, default=dict)
+    due: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    reps: Mapped[int] = mapped_column(Integer, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class QuestionReport(Base):
+    """'Report a mistake' button on every question."""
+    __tablename__ = "question_report"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Event(Base):
+    __tablename__ = "event"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
+    name: Mapped[str] = mapped_column(String(60), index=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class BookChunk(Base):
+    """Textbook passages used to ground explanations and to cite page numbers."""
+    __tablename__ = "book_chunk"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+    page: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)

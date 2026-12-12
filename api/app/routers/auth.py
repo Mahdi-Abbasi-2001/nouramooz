@@ -1,0 +1,88 @@
+import logging
+import secrets
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+from ..db import get_db
+from ..deps import current_user
+from ..events import log_event
+from ..models import User
+from ..schemas import OTPRequest, OTPVerify, TokenOut
+from ..security import create_token, normalize_phone
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+log = logging.getLogger("nouramooz")
+_otps: dict[str, str] = {}  # base build: in-memory; replace with Redis + SMS provider for launch
+
+
+def send_sms(phone: str, code: str) -> None:
+    """Hook for an Iranian SMS provider (Kavenegar, Melipayamak, ...). Dev: just log."""
+    log.warning("OTP for %s is %s (dev mode)", phone, code)
+
+
+@router.post("/request-otp")
+def request_otp(body: OTPRequest):
+    phone = normalize_phone(body.phone)
+    if not (phone.startswith("09") and len(phone) == 11 and phone.isdigit()):
+        raise HTTPException(422, "Enter a valid mobile number like 09123456789")
+    s = get_settings()
+    code = s.dev_otp_code or f"{secrets.randbelow(100000):05d}"
+    _otps[phone] = code
+    send_sms(phone, code)
+    return {"sent": True}
+
+
+@router.post("/verify", response_model=TokenOut)
+def verify(body: OTPVerify, db: Session = Depends(get_db)):
+    phone = normalize_phone(body.phone)
+    if _otps.get(phone) != body.code.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")):
+        raise HTTPException(401, "That code isn't right")
+    _otps.pop(phone, None)
+    user = db.scalar(select(User).where(User.phone == phone))
+    if not user:
+        user = User(phone=phone, is_admin=phone in get_settings().admin_phone_set)
+        db.add(user)
+        db.flush()
+    log_event(db, user.id, "login")
+    db.commit()
+    return TokenOut(token=create_token(user.id), is_admin=user.is_admin)
+
+
+@router.get("/me")
+def me(user: User = Depends(current_user)):
+    return {"id": user.id, "phone": user.phone, "nickname": user.nickname,
+            "is_admin": user.is_admin, "bale_linked": bool(user.bale_chat_id)}
+
+
+@router.post("/bale-link-code")
+def bale_link_code(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    user.link_code = secrets.token_hex(3).upper()
+    db.commit()
+    return {"code": user.link_code}
+
+
+# --- used by the Bale bot service (shared secret, not a user token) ---
+def bot_auth(x_bot_secret: str = Header(default="")):
+    if x_bot_secret != get_settings().bot_secret:
+        raise HTTPException(403, "Bad bot secret")
+
+
+@router.post("/bot/link", dependencies=[Depends(bot_auth)])
+def bot_link(chat_id: str, code: str, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.link_code == code.upper()))
+    if not user:
+        raise HTTPException(404, "Unknown code")
+    user.bale_chat_id, user.link_code = chat_id, None
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/bot/token", dependencies=[Depends(bot_auth)])
+def bot_token(chat_id: str, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.bale_chat_id == chat_id))
+    if not user:
+        raise HTTPException(404, "Not linked")
+    return {"token": create_token(user.id)}

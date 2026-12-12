@@ -1,0 +1,139 @@
+import hashlib
+
+from conftest import FakeLLM, png_bytes
+
+QUESTION = {"number": 1, "text": "کدام گزینه زمان حال کامل است؟",
+            "options": ["She goes", "She went", "She has gone", "She is going"], "correct_index": 2}
+OTHER = {"number": 2, "text": "پایتخت ایران کدام شهر است؟",
+         "options": ["تهران", "شیراز", "تبریز", "اصفهان"], "correct_index": 0}
+
+
+def paper(term, extra):
+    return {"course_code": "1213004", "course_title": "زبان عمومی", "term": term,
+            "questions": [QUESTION, extra]}
+
+
+def setup_course(client, admin):
+    cid = client.post("/admin/courses", headers=admin, json={
+        "code": "1213004", "title": "زبان عمومی", "exam_question_count": 2, "exam_minutes": 10}).json()["id"]
+    client.post(f"/admin/courses/{cid}/topics", headers=admin, json={"title": "گرامر", "chapter": "1"})
+    return cid
+
+
+def upload(client, admin, color, term_key, term):
+    png = png_bytes(color)
+    if term_key == "A":
+        FakeLLM.term_a_images.add(hashlib.md5(png).hexdigest())
+    r = client.post("/admin/papers", headers=admin, data={"term": term},
+                    files={"file": ("p.png", png, "image/png")})
+    assert r.status_code == 200, r.text
+    return r.json()["paper_id"]
+
+
+def test_full_flow(client, admin, student, fresh_db):
+    FakeLLM.papers = {"A": paper("14021", OTHER), "B": paper("14031", {**OTHER, "number": 3})}
+    FakeLLM.term_a_images.clear()
+    cid = setup_course(client, admin)
+
+    # ingestion creates pending questions, the repeated one is grouped across terms
+    upload(client, admin, 10, "A", "14021")
+    upload(client, admin, 200, "B", "14031")
+    papers = client.get("/admin/papers", headers=admin).json()
+    assert {p["status"] for p in papers} == {"parsed"}
+    pending = client.get("/admin/questions", headers=admin).json()
+    assert len(pending) == 4
+    assert len({q["repeat_group_id"] for q in pending if q["repeat_group_id"]}) >= 1
+
+    # students can't see unapproved questions
+    assert client.get(f"/courses/{cid}/questions", headers=student).json() == []
+
+    for q in pending:
+        r = client.patch(f"/admin/questions/{q['id']}", headers=admin, json={"status": "approved"})
+        assert r.status_code == 200
+
+    # topic map shows repetition
+    tm = client.get(f"/courses/{cid}/topic-map", headers=student).json()
+    assert tm["total_questions"] == 4 and tm["repetition_rate"] == 1.0
+
+    # student list never leaks the answer
+    qs = client.get(f"/courses/{cid}/questions", headers=student).json()
+    assert qs and all("correct_index" not in q for q in qs)
+    assert max(q["repeat_count"] for q in qs) == 2
+
+    # mock exam: one question per repeat group, so only 2 unique questions
+    ex = client.post("/exams", headers=student, json={"course_id": cid, "kind": "mock"}).json()
+    assert len(ex["questions"]) == 2
+    for q in ex["questions"]:
+        r = client.post(f"/exams/{ex['attempt_id']}/answer", headers=student,
+                        json={"question_id": q["id"], "chosen_index": 3})
+        assert r.json() == {"saved": True}  # no feedback in a mock
+    res = client.post(f"/exams/{ex['attempt_id']}/finish", headers=student).json()
+    assert res["score"] == 0 and res["total"] == 2
+    assert all(i["correct_index"] is not None for i in res["items"])
+
+    # wrong answers became review cards
+    from datetime import datetime, timedelta, timezone
+
+    from app.db import SessionLocal
+    from app.models import ReviewCard
+    db = SessionLocal()
+    cards = db.query(ReviewCard).all()
+    assert len(cards) == 2
+    for c in cards:
+        c.due = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+    db.close()
+
+    queue = client.get("/review/queue", headers=student).json()
+    assert queue["due_count"] == 2
+    card = queue["cards"][0]
+    qd = client.get(f"/questions/{card['question_id']}", headers=student).json()
+    r = client.post(f"/review/{card['card_id']}/answer", headers=student,
+                    json={"chosen_index": qd["correct_index"]}).json()
+    assert r["is_correct"] is True
+
+    # enroll with exam date and read progress
+    client.post(f"/courses/{cid}/enroll", headers=student, json={"exam_date": "2027-02-01T00:00:00Z"})
+    prog = client.get(f"/review/progress/{cid}", headers=student).json()
+    assert prog["days_left"] is not None and prog["readiness_today"] is not None
+
+    # admin stats work as Harekat evidence
+    st = client.get("/admin/stats", headers=admin).json()
+    assert st["users"] == 2 and st["mock_exams_finished"] == 1
+
+
+def test_students_cannot_use_admin_endpoints(client, student):
+    assert client.get("/admin/papers", headers=student).status_code == 403
+    assert client.get("/courses").status_code == 401
+
+
+def test_practice_mode_gives_instant_feedback_and_explanation(client, admin, student, fresh_db):
+    FakeLLM.papers = {"A": paper("14021", OTHER)}
+    FakeLLM.term_a_images.clear()
+    cid = setup_course(client, admin)
+    upload(client, admin, 10, "A", "14021")
+    for q in client.get("/admin/questions", headers=admin).json():
+        client.patch(f"/admin/questions/{q['id']}", headers=admin, json={"status": "approved"})
+    client.post(f"/admin/courses/{cid}/book", headers=admin, json=["متن صفحه اول", "متن صفحه دوم"] + [""] * 10 + ["متن صفحه سیزدهم"])
+    assert client.post(f"/admin/courses/{cid}/explanations", headers=admin).json() == {"queued": True}
+    from app.db import SessionLocal
+    from app.models import Explanation
+    db = SessionLocal()
+    exps = db.query(Explanation).all()
+    assert exps, "explanations should be drafted"
+    for e in exps:
+        client.patch(f"/admin/explanations/{e.question_id}", headers=admin, params={"status": "approved"})
+    db.close()
+
+    ex = client.post("/exams", headers=student, json={"course_id": cid, "kind": "practice"}).json()
+    q = ex["questions"][0]
+    fb = client.post(f"/exams/{ex['attempt_id']}/answer", headers=student,
+                     json={"question_id": q["id"], "chosen_index": 0}).json()
+    assert "is_correct" in fb and fb["explanation"]
+
+
+def test_bad_uploads_and_otp(client, admin):
+    r = client.post("/admin/papers", headers=admin, files={"file": ("x.txt", b"hi", "text/plain")})
+    assert r.status_code == 422
+    assert client.post("/auth/verify", json={"phone": "09123334444", "code": "00000"}).status_code == 401
+    assert client.post("/auth/request-otp", json={"phone": "123"}).status_code == 422

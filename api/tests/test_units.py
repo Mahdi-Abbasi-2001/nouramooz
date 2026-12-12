@@ -1,0 +1,41 @@
+from datetime import datetime, timedelta, timezone
+
+from app.llm.client import extract_json
+from app.pipeline.dedupe import cosine
+from app.pipeline.parse import ParsedQuestion, normalize_code, question_confidence
+from app.security import normalize_phone
+from app.srs import fsrs_wrapper as srs
+
+
+def test_extract_json_handles_fences_and_noise():
+    assert extract_json('here you go ```json\n{"a": 1}\n``` thanks') == {"a": 1}
+    assert extract_json('{"a": {"b": 2}}') == {"a": {"b": 2}}
+
+
+def test_normalize_phone_variants():
+    assert normalize_phone("۰۹۱۲۱۲۳۴۵۶۷") == "09121234567"
+    assert normalize_phone("+989121234567") == "09121234567"
+    assert normalize_phone("9121234567") == "09121234567"
+
+
+def test_course_code_digits_and_confidence():
+    assert normalize_code("۱۲۱۳۰۰۴") == "1213004"
+    good = ParsedQuestion(text="کدام گزینه درست است؟", options=["a", "b", "c", "d"], correct_index=1)
+    shaky = ParsedQuestion(text="کوتاه", options=["a", "b"], correct_index=None)
+    assert question_confidence(good) == 1.0
+    assert question_confidence(shaky) < 0.5
+
+
+def test_cosine():
+    assert abs(cosine([1, 0], [1, 0]) - 1) < 1e-9
+    assert abs(cosine([1, 0], [0, 1])) < 1e-9
+
+
+def test_fsrs_wrong_answer_comes_back_sooner_than_right_answer():
+    state, _ = srs.new_card_state()
+    good_state, good_due = srs.review(state, "good")
+    again_state, again_due = srs.review(state, "again")
+    assert again_due <= good_due
+    # recall probability drops over time
+    later = datetime.now(timezone.utc) + timedelta(days=30)
+    assert srs.retrievability(good_state, later) < srs.retrievability(good_state)
