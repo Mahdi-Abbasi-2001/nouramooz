@@ -21,7 +21,7 @@ export function Header() {
     <header className="top">
       <a className="brand" href="/">نورآموز</a>
       <nav>
-        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}</>}
+        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/groups", "گروه‌ها")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}</>}
         {me?.is_teacher && link("/teacher", "استاد")}
         {me?.is_admin && link("/admin", "مدیریت")}
         {!me && path !== "/login" && link("/login", "ورود")}

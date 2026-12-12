@@ -7,7 +7,7 @@ learns, practises, asks and gets help.
 - Practise: question bank, mock exams, spaced review, repeated topics.
 - Plan: daily plan, exam dates and a term page.
 - Learn: topic pages with AI-drafted lessons (admin publishes), a course tutor.
-- Connect: questions and answers per topic, reporting and moderation.
+- Connect: questions and answers per topic, study groups, shared text notes, reporting and moderation.
 - Teach: classes, assignments, announcements, unanswered student questions.
 - Remind: Bale messages for reviews, exams, assignments, announcements and answers.
 
@@ -19,6 +19,6 @@ learns, practises, asks and gets help.
 
 ## Not built yet
 - Textbook-grounded answers with page numbers (needs textbooks we may use).
-- Study groups, shared notes, descriptive (long-answer) questions.
+- Descriptive (long-answer) questions.
 - Weekly summaries for teachers in Bale.
 - Real SMS, database migrations, deployment on an Iranian host.

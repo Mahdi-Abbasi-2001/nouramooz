@@ -16,6 +16,7 @@ from ..llm.client import get_llm
 from ..models import (
     Answer,
     BookChunk,
+    ContentReport,
     Course,
     CourseAlias,
     Event,
@@ -23,6 +24,7 @@ from ..models import (
     Explanation,
     Job,
     Lesson,
+    Note,
     Page,
     Paper,
     PostReport,
@@ -102,6 +104,8 @@ def delete_topic(topic_id: int, db: Session = Depends(get_db)):
     lesson = db.get(Lesson, topic.id)
     if lesson:
         db.delete(lesson)
+    for note in db.scalars(select(Note).where(Note.topic_id == topic.id)):
+        note.hidden = True
     db.delete(topic)
     db.commit()
     return {"ok": True}
@@ -477,7 +481,9 @@ def _todo(db: Session) -> dict:
             "running_jobs": count(Job, Job.status.in_(["queued", "running"])),
             "lessons": db.scalar(select(func.count()).select_from(Lesson).where(Lesson.status == "draft")),
             "posts": db.scalar(select(func.count(func.distinct(PostReport.post_id)))
-                               .where(PostReport.resolved.is_(False))),
+                               .where(PostReport.resolved.is_(False)))
+            + len(db.execute(select(ContentReport.kind, ContentReport.ref_id).distinct()
+                             .where(ContentReport.resolved.is_(False))).all()),
             "explanations": db.scalar(select(func.count()).select_from(Explanation)
                                       .where(Explanation.status == "draft")),
             "pending": [{"course_id": i, "course": t, "count": n} for i, t, n in pending]}

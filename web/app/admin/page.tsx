@@ -224,11 +224,30 @@ function ReportedPosts() {
   </section>;
 }
 
+function ReportedContent() {
+  const load = useLoad<any[]>(() => api("/admin/content"), []);
+  const { msg, run } = useAction(load.reload);
+  return <section className="card">
+    <h2>یادداشت‌ها و پیام‌های گزارش‌شده</h2>
+    <Msg text={msg} />
+    <Guard load={load}>{list => list.length === 0 ? <span className="muted">چیزی گزارش نشده است.</span> : list.map((p: any) => (
+      <div className="plan-item" key={`${p.kind}-${p.id}`}>
+        <bdi style={{ whiteSpace: "pre-wrap" }}>{p.text}</bdi>
+        <span className="muted">{p.kind === "note" ? "یادداشت" : "پیام گروه"} · {p.name} · {fa(p.reports)} گزارش{p.hidden ? " · فعلاً پنهان" : ""}</span>
+        <div className="row" style={{ justifyContent: "flex-start" }}>
+          <button className="btn ghost small" onClick={() => run(() => api(`/admin/content/${p.kind}/${p.id}?hidden=false`, { method: "PATCH" }), "نگه داشته شد")}>مشکلی ندارد</button>
+          <button className="btn small" onClick={() => run(() => api(`/admin/content/${p.kind}/${p.id}?hidden=true`, { method: "PATCH" }), "پنهان شد")}>پنهان شود</button>
+        </div>
+      </div>))}</Guard>
+  </section>;
+}
+
 function Reports() {
   const load = useLoad<any[]>(() => api("/admin/reports"), []);
   const { msg, run } = useAction(load.reload);
   return <>
     <ReportedPosts />
+    <ReportedContent />
     <Msg text={msg} />
     <Guard load={load}>{list => list.length === 0 ? <StateBlock icon="✓" title="گزارش بازی درباره سؤال‌ها نیست" /> :
       <div className="card table"><table><thead><tr><th>سؤال</th><th>دلیل</th><th></th></tr></thead><tbody>

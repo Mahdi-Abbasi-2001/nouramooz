@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { startExam } from "@/lib/exam";
 import { ErrorState, Loading, Option, Ring, useLoad } from "@/components/ui";
 import { TopicQuestions } from "@/components/community";
+import { TopicNotes } from "@/components/notes";
 import { fa } from "@/lib/format";
 
 function Frequent({ q }: { q: any }) {
@@ -47,6 +48,7 @@ export default function TopicPage({ params }: { params: Promise<{ id: string }> 
             </section>
             {t.frequent.length > 0 && <section className="card"><h2>سؤال‌های پرتکرار</h2>{t.frequent.map((q: any) => <Frequent key={q.id} q={q} />)}</section>}
             <TopicQuestions topicId={t.id} />
+            <TopicNotes topicId={t.id} />
           </div>
           <div className="stack">
             <section className="card">
