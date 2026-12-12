@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -48,6 +48,9 @@ def answer(attempt_id: int, body: AnswerIn, db: Session = Depends(get_db),
     a = _attempt(db, attempt_id, user)
     if a.finished_at:
         raise HTTPException(409, "This exam is already finished")
+    if a.kind == "assignment" and datetime.now(timezone.utc) > services.aware(a.started_at) + timedelta(
+            minutes=a.minutes, seconds=30):  # the time limit is enforced here, not only in the browser
+        raise HTTPException(409, "Time is over")
     if body.question_id not in a.question_ids:
         raise HTTPException(422, "That question isn't part of this exam")
     q = db.get(Question, body.question_id)
@@ -58,7 +61,7 @@ def answer(attempt_id: int, body: AnswerIn, db: Session = Depends(get_db),
         db.add(row)
     row.chosen_index, row.is_correct = body.chosen_index, correct
     db.commit()
-    if a.kind == "mock":  # no feedback until the end of a mock exam
+    if a.kind in ("mock", "assignment"):  # no feedback until the end
         return {"saved": True}
     exp = q.explanation if q.explanation and q.explanation.status == "approved" else None
     return {"saved": True, "is_correct": correct, "correct_index": q.correct_index,

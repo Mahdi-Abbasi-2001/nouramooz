@@ -33,7 +33,7 @@ export default function ExamPage({ params }: { params: Promise<{ id: string }> }
     setExam(next); sessionStorage.setItem(key, JSON.stringify(next)); setError("");
     try {
       const r = await api(`/exams/${id}/answer`, { body: { question_id: qid, chosen_index: idx } });
-      if (exam.kind !== "mock") setFeedback(f => ({ ...f, [qid]: r }));
+      if (exam.kind !== "mock" && exam.kind !== "assignment") setFeedback(f => ({ ...f, [qid]: r }));
     } catch (e: any) { setError("پاسخ ذخیره نشد. دوباره انتخاب کن."); }
   }
   async function finish() {

@@ -6,7 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  (registers tables)
 from .config import get_settings
 from .db import Base, engine
-from .routers import admin, auth, coach, courses, digest, exams, me, review, teacher, tickets
+from .routers import (
+    admin,
+    assignments,
+    auth,
+    coach,
+    courses,
+    digest,
+    exams,
+    me,
+    review,
+    teacher,
+    tickets,
+)
 
 
 @asynccontextmanager
@@ -18,7 +30,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Nouramooz API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().web_base_url, "http://localhost:3000"],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (auth.router, courses.router, exams.router, review.router, digest.router, tickets.router, coach.router, me.router, teacher.router,
+for r in (auth.router, courses.router, exams.router, review.router, digest.router, tickets.router, assignments.router, coach.router, me.router, teacher.router,
           admin.router):
     app.include_router(r)
 

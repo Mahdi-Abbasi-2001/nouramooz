@@ -3,8 +3,9 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { ErrorState, Loading, Meter, StateBlock, useLoad } from "@/components/ui";
 import { fa, faDate, pct } from "@/lib/format";
+import { ClassAssignments } from "@/components/assignments";
 
-const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین" };
+const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
 
 function StudentPanel({ classId, studentId, onRemoved }: { classId: number; studentId: number; onRemoved: () => void }) {
   const { data, error, reload } = useLoad(() => api(`/teacher/classes/${classId}/students/${studentId}`), [classId, studentId]);
@@ -84,6 +85,7 @@ export default function Teacher() {
         {data.classes.length > 0 && <div className="chips">{data.classes.map((c: any) => <button key={c.id} className={room?.id === c.id ? "on" : ""} onClick={() => setCurrent(c.id)}>{c.title} ({fa(c.students)})</button>)}</div>}
         {room ? <>
           <div className="row"><h2>{room.title} <span className="muted">{room.course}</span></h2><span className="pill">کد کلاس: <bdi>{room.code}</bdi></span></div>
+          <ClassAssignments key={`a-${room.id}`} classId={room.id} courseId={room.course_id} />
           <ClassView key={room.id} room={room} onChanged={reload} />
         </> : <StateBlock icon="+" title="اولین کلاس را بساز" />}
       </div>

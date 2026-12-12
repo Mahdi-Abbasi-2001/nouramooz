@@ -251,3 +251,25 @@ class Ticket(Base):
     status: Mapped[str] = mapped_column(String(10), default="open")  # open | done | rejected
     reply: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Assignment(Base):
+    """An exam a teacher sets for a class. The questions are fixed, so results are comparable."""
+    __tablename__ = "assignment"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_id: Mapped[int] = mapped_column(ForeignKey("classroom.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    question_ids: Mapped[list] = mapped_column(JSON, default=list)
+    minutes: Mapped[int] = mapped_column(Integer)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AssignmentAttempt(Base):
+    """One attempt per student."""
+    __tablename__ = "assignment_attempt"
+    __table_args__ = (UniqueConstraint("assignment_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assignment_id: Mapped[int] = mapped_column(ForeignKey("assignment.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    attempt_id: Mapped[int] = mapped_column(ForeignKey("exam_attempt.id"))

@@ -2,7 +2,9 @@ import { api } from "./api";
 
 /** Store an exam the API just created and open it. The deadline survives a page refresh. */
 export function openExam(r: any) {
-  sessionStorage.setItem(`exam-${r.attempt_id}`, JSON.stringify({ ...r, deadline: Date.now() + r.minutes * 60000, chosen: {} }));
+  // a resumed assignment says how long is left and what was already answered
+  const seconds = r.seconds_left ?? r.minutes * 60;
+  sessionStorage.setItem(`exam-${r.attempt_id}`, JSON.stringify({ ...r, deadline: Date.now() + seconds * 1000, chosen: r.chosen ?? {} }));
   location.href = `/exam/${r.attempt_id}`;
 }
 

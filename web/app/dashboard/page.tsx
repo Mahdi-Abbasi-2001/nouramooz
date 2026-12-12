@@ -3,8 +3,9 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { ErrorState, Loading, Ring, StateBlock, useLoad } from "@/components/ui";
 import { fa, faDate } from "@/lib/format";
+import { MyAssignments } from "@/components/assignments";
 
-const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین" };
+const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
 
 export default function Dashboard() {
   const { data, error, reload } = useLoad(async () => ({ me: await api("/me/overview"), courses: await api("/courses") }), []);
@@ -31,6 +32,8 @@ export default function Dashboard() {
             <div className="row inline"><input value={name ?? ""} onChange={e => setName(e.target.value)} aria-label="نام" placeholder="مثلاً سارا احمدی" required minLength={2} /><button className="btn small">ذخیره</button></div>
           </form>
         )}
+
+        <MyAssignments />
 
         {me.courses.length === 0 && <p className="muted">هنوز درسی نداری. از فهرست پایین اضافه کن.</p>}
         <div className="grid3">
