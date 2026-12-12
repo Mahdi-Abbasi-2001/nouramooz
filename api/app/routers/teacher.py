@@ -91,6 +91,25 @@ def students(class_id: int, db: Session = Depends(get_db), teacher: User = Depen
     return sorted(out, key=lambda s: s["name"])
 
 
+@router.get("/classes/{class_id}/weak-topics")
+def weak_topics(class_id: int, db: Session = Depends(get_db), teacher: User = Depends(teacher_user)):
+    """The three topics this class gets wrong most, in the class's course only."""
+    c = _own(db, class_id, teacher)
+    members = select(ClassMember.user_id).where(ClassMember.class_id == c.id)
+    rows = db.execute(
+        select(Topic.title, Answer.is_correct)
+        .join(Question, Question.topic_id == Topic.id).join(Answer, Answer.question_id == Question.id)
+        .join(ExamAttempt, ExamAttempt.id == Answer.attempt_id)
+        .where(ExamAttempt.user_id.in_(members), ExamAttempt.course_id == c.course_id,
+               Answer.chosen_index.is_not(None))).all()
+    topics: dict[str, list[bool]] = {}
+    for title, ok in rows:
+        topics.setdefault(title, []).append(bool(ok))
+    out = [{"topic": t, "answered": len(v), "accuracy": round(sum(v) / len(v), 2)}
+           for t, v in topics.items()]
+    return sorted(out, key=lambda r: (r["accuracy"], -r["answered"]))[:3]
+
+
 @router.get("/classes/{class_id}/students/{user_id}")
 def student(class_id: int, user_id: int, db: Session = Depends(get_db),
             teacher: User = Depends(teacher_user)):

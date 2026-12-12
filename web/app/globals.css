@@ -100,3 +100,5 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .card.today-plan { background: var(--soft); }
 .ring { background: conic-gradient(var(--accent) var(--p), var(--soft) 0); }
 .today-plan .btn.ghost { background: var(--surface); }
+/* On a phone, class switching comes before the class itself. */
+@media (max-width: 879px) { .cols.side-first > :last-child { order: -1; } }

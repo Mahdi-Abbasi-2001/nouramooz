@@ -2193,6 +2193,57 @@
     }
    }
   },
+  "/teacher/classes/{class_id}/weak-topics": {
+   "get": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Weak Topics",
+    "description": "The three topics this class gets wrong most, in the class's course only.",
+    "operationId": "weak_topics_teacher_classes__class_id__weak_topics_get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/teacher/classes/{class_id}/students/{user_id}": {
    "get": {
     "tags": [
