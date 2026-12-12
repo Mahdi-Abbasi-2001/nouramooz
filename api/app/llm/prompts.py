@@ -4,6 +4,9 @@ The text is Persian (maybe with English). Return ONLY a JSON object:
  "questions": [{"number": int|null, "page": int|null, "text": string, "options": [string, string, string, string],
                 "correct_index": int|null}]}
 Rules:
+- A page may appear as [reading A] and [reading B]: two OCR passes of the same page. Merge them (one often has a line the other lost) and list each question once.
+- Never fill a missing option by repeating another option or from your own knowledge; use "" for an option you cannot read in either reading.
+- "number" is the number printed beside the question. Never renumber or count; if a question is missing from the text, its number stays unused.
 - Keep Persian text exactly; fix only obvious OCR spacing errors. Do not invent questions or options.
 - options must be the 4 choices in order (index 0 = option 1). If a question has fewer or more than 4, include what you see.
 - correct_index is 0-3 ONLY if an answer key or marked answer is present in the text; otherwise null.

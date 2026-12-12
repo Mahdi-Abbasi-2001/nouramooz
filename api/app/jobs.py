@@ -37,15 +37,22 @@ def job_generate_explanations(course_id: int) -> int:
     return n
 
 
-def enqueue(fn, *args):
+def enqueue(fn, *args, background=None):
     s = get_settings()
     if s.jobs_inline:
-        try:
-            fn(*args)
-        except Exception:  # failure is recorded on the paper by the pipeline; don't 500 the request
-            pass
+        if background is not None:  # reply first: a whole booklet takes minutes
+            background.add_task(_quietly, fn, *args)
+        else:
+            _quietly(fn, *args)
         return None
     from redis import Redis
     from rq import Queue
 
-    return Queue("nouramooz", connection=Redis.from_url(s.redis_url)).enqueue(fn, *args, job_timeout=1800)
+    return Queue("nouramooz", connection=Redis.from_url(s.redis_url)).enqueue(fn, *args, job_timeout=3600)
+
+
+def _quietly(fn, *args) -> None:
+    try:
+        fn(*args)
+    except Exception:  # failure is recorded on the paper by the pipeline; don't 500 the request
+        pass

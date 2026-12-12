@@ -26,6 +26,20 @@ class ParsedPaper(BaseModel):
     term: str | None = None
     questions: list[ParsedQuestion] = Field(default_factory=list)
 
+    @field_validator("questions", mode="before")
+    @classmethod
+    def _drop_unusable(cls, items):
+        """One garbled question must not throw away the whole paper."""
+        if not isinstance(items, list):
+            return items
+        good = []
+        for item in items:
+            try:
+                good.append(ParsedQuestion.model_validate(item))
+            except ValidationError:
+                continue
+        return good
+
 
 def normalize_code(code: str | None) -> str | None:
     if not code:
@@ -44,6 +58,9 @@ def question_confidence(q: ParsedQuestion) -> float:
         c -= 0.2
     if any(len(o.strip()) == 0 for o in q.options):
         c -= 0.2
+    filled = [" ".join(o.split()) for o in q.options if o.strip()]
+    if len(set(filled)) < len(filled):
+        c -= 0.4  # two identical options usually means a lost line was filled in by copying
     return max(c, 0.05)
 
 

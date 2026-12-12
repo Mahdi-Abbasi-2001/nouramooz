@@ -51,6 +51,11 @@ class OpenAICompatLLM:
         self.s = s
         self.client = OpenAI(base_url=s.llm_base_url, api_key=s.llm_api_key or "none", timeout=120)
 
+    def _extra_body(self) -> dict:
+        # DeepSeek "thinks" by default, which can use the whole reply budget before any answer.
+        # Extraction and classification don't need it. Other providers may reject the field.
+        return {"thinking": {"type": "disabled"}} if "deepseek" in self.s.llm_base_url else {}
+
     def chat_json(self, system: str, user: str) -> dict:
         r = self.client.chat.completions.create(
             model=self.s.llm_model,
@@ -58,7 +63,10 @@ class OpenAICompatLLM:
             max_tokens=8192,  # a whole paper of questions comes back in one reply
             response_format={"type": "json_object"},
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            extra_body=self._extra_body(),
         )
+        if r.choices[0].finish_reason == "length":
+            raise ValueError("The model's reply was cut off at the token limit")
         return extract_json(r.choices[0].message.content or "")
 
     def vision_text(self, image_png: bytes, prompt: str) -> str:

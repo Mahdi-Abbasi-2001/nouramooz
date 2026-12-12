@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -71,7 +71,7 @@ def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session =
 
 # ---------- papers ----------
 @router.post("/papers")
-def upload_paper(file: UploadFile = File(...), course_id: int | None = Form(None),
+def upload_paper(background: BackgroundTasks, file: UploadFile = File(...), course_id: int | None = Form(None),
                  term: str = Form(""), source: str = Form(""), db: Session = Depends(get_db)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in {".pdf", ".png", ".jpg", ".jpeg"}:
@@ -84,7 +84,7 @@ def upload_paper(file: UploadFile = File(...), course_id: int | None = Form(None
     paper = Paper(course_id=course_id, term=term, source=source, file_path=str(dest))
     db.add(paper)
     db.commit()
-    jobs.enqueue(jobs.job_process_paper, paper.id)
+    jobs.enqueue(jobs.job_process_paper, paper.id, background=background)
     db.refresh(paper)
     return {"paper_id": paper.id, "status": paper.status}
 
@@ -97,10 +97,10 @@ def list_papers(db: Session = Depends(get_db)):
 
 
 @router.post("/papers/{paper_id}/reprocess")
-def reprocess(paper_id: int, db: Session = Depends(get_db)):
+def reprocess(paper_id: int, background: BackgroundTasks, db: Session = Depends(get_db)):
     if not db.get(Paper, paper_id):
         raise HTTPException(404, "Paper not found")
-    jobs.enqueue(jobs.job_process_paper, paper_id)
+    jobs.enqueue(jobs.job_process_paper, paper_id, background=background)
     return {"queued": True}
 
 

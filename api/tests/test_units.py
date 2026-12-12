@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from app.llm.client import extract_json, local_embedding
 from app.pipeline.dedupe import cosine
 from app.pipeline.ingest import OCR_CONFIDENCE_CAP, _confidence
-from app.pipeline.parse import ParsedQuestion, normalize_code, question_confidence
+from app.pipeline.parse import ParsedPaper, ParsedQuestion, normalize_code, question_confidence
 from app.security import normalize_phone
 from app.srs import fsrs_wrapper as srs
 
@@ -57,3 +57,14 @@ def test_tesseract_questions_are_flagged_for_review():
         name = "tesseract"
 
     assert _confidence(good, Ocr()) == OCR_CONFIDENCE_CAP
+
+
+def test_one_garbled_question_does_not_lose_the_paper():
+    paper = ParsedPaper.model_validate({"questions": [
+        {"text": "کدام گزینه درست است؟", "options": ["a", "b", "c", "d"]}, {"text": "", "options": []}]})
+    assert len(paper.questions) == 1
+
+
+def test_identical_options_are_flagged():
+    q = ParsedQuestion(text="کدام گزینه درست است؟", options=["a", "b", "c", "b"], correct_index=0)
+    assert question_confidence(q) <= 0.6
