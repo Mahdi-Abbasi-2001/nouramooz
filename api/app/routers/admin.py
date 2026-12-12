@@ -30,7 +30,7 @@ from ..models import (
     Topic,
     User,
 )
-from ..pipeline import dedupe, tagging
+from ..pipeline import approve, dedupe, tagging
 from ..schemas import CourseIn, QuestionAdmin, QuestionNew, QuestionPatch, TopicIn
 from ..security import normalize_phone
 
@@ -220,6 +220,22 @@ def patch_question(question_id: int, body: QuestionPatch, db: Session = Depends(
         raise HTTPException(422, "Approved questions need a course and exactly 4 options")
     db.commit()
     return q
+
+
+@router.get("/courses/{course_id}/bulk-approve")
+def bulk_approve_preview(course_id: int, db: Session = Depends(get_db)):
+    ready, incomplete, conflicting = approve.sort_pending(db, course_id)
+    return {"ready": len(ready), "incomplete": incomplete, "conflicting": conflicting}
+
+
+@router.post("/courses/{course_id}/bulk-approve")
+def bulk_approve(course_id: int, db: Session = Depends(get_db)):
+    """Approves only complete pending questions; the rest stay pending for a human."""
+    ready, incomplete, conflicting = approve.sort_pending(db, course_id)
+    for q in ready:
+        q.status = "approved"
+    db.commit()
+    return {"approved": len(ready), "incomplete": incomplete, "conflicting": conflicting}
 
 
 @router.post("/courses/{course_id}/finalize")

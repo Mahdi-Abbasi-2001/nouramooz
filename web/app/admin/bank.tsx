@@ -73,6 +73,32 @@ function Upload({ courseId, onClose }: { courseId: number; onClose: () => void }
   );
 }
 
+function BulkApprove({ courseId, pending, onDone }: { courseId: number; pending: number; onDone: (msg: string) => void }) {
+  const preview = useLoad(() => api(`/admin/courses/${courseId}/bulk-approve`), [courseId, pending]);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const p = preview.data;
+  if (!p || p.ready + p.incomplete + p.conflicting === 0) return null;
+  async function run() {
+    if (!confirm) { setConfirm(true); return; }
+    setBusy(true);
+    try { const r = await api(`/admin/courses/${courseId}/bulk-approve`, { method: "POST" }); onDone(`${fa(r.approved)} سؤال تأیید شد`); preview.reload(); }
+    catch (e: any) { onDone(e.message); }
+    setBusy(false); setConfirm(false);
+  }
+  return (
+    <div className="card">
+      <b>تأیید گروهی</b>
+      <span className="muted">{fa(p.ready)} سؤال کامل است (متن، چهار گزینه و کلید). {fa(p.incomplete)} سؤال ناقص و {fa(p.conflicting)} سؤال با کلید ناهمخوان برای بررسی دستی می‌ماند.</span>
+      <span className="muted">«کامل» یعنی چیزی جا نیفتاده؛ درستی متن و کلید بررسی نشده است.</span>
+      {p.ready > 0 && <div className="row" style={{ justifyContent: "flex-start" }}>
+        <button className="btn small" onClick={run} disabled={busy}>{confirm ? `${fa(p.ready)} سؤال برای دانشجویان منتشر شود؟` : "تأیید سؤال‌های کامل"}</button>
+        {confirm && <button className="btn ghost small" onClick={() => setConfirm(false)}>انصراف</button>}
+      </div>}
+    </div>
+  );
+}
+
 function SubjectBank({ subject, onChanged }: { subject: any; onChanged: () => void }) {
   const [filter, setFilter] = useState({ status: "", term: "", q: "" });
   const [search, setSearch] = useState("");
@@ -109,6 +135,7 @@ function SubjectBank({ subject, onChanged }: { subject: any; onChanged: () => vo
     <h2>{subject.title}</h2>
     {uploading && <Upload courseId={subject.id} onClose={() => setUploading(false)} />}
     {editing && <Form key={editing.id ?? "new"} initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); setMsg("ذخیره شد"); refresh(); }} />}
+    <BulkApprove courseId={subject.id} pending={subject.pending} onDone={m => { setMsg(m); refresh(); }} />
     <form className="card" onSubmit={e => { e.preventDefault(); change({ q: search }); }}>
       <div className="row inline">
         <select value={filter.status} onChange={e => change({ status: e.target.value })} aria-label="وضعیت"><option value="">همه وضعیت‌ها</option>{Object.entries(STATUS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
