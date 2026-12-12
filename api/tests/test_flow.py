@@ -158,3 +158,17 @@ def test_student_submission_waits_for_admin_and_bot_digest(client, admin, studen
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {tok}"}).json()["bale_linked"]
     digest = client.get("/bot/digest", headers={"X-Bot-Secret": "dev-bot-secret"}).json()
     assert digest == [{"chat_id": "42", "due_cards": 0, "days_to_exam": None}]
+
+
+def test_editing_question_text_then_finalize_does_not_crash(client, admin, fresh_db):
+    FakeLLM.papers = {"A": paper("14021", OTHER), "B": paper("14031", OTHER)}
+    FakeLLM.term_a_images.clear()
+    cid = setup_course(client, admin)
+    upload(client, admin, 10, "A", "14021")
+    upload(client, admin, 200, "B", "14031")
+    q = client.get("/admin/questions", headers=admin).json()[0]
+    r = client.patch(f"/admin/questions/{q['id']}", headers=admin,
+                     json={"text": q["text"] + " (اصلاح‌شده)"})
+    assert r.status_code == 200 and r.json()["repeat_group_id"] is None
+    r = client.post(f"/admin/courses/{cid}/finalize", headers=admin)
+    assert r.status_code == 200, r.text

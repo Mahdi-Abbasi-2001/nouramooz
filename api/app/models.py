@@ -91,7 +91,7 @@ class Question(Base):
     correct_index: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0..3
     confidence: Mapped[float] = mapped_column(Float, default=1.0)
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|rejected
-    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    embedding: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     repeat_group_id: Mapped[int | None] = mapped_column(ForeignKey("repeat_group.id"), nullable=True, index=True)
     topic_id: Mapped[int | None] = mapped_column(ForeignKey("topic.id"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -193,4 +193,4 @@ class BookChunk(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
     page: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
-    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    embedding: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)

@@ -34,6 +34,7 @@ def assign_repeat_groups(db: Session, course_id: int, threshold: float = SIMILAR
     qs = db.scalars(select(Question).where(
         Question.course_id == course_id, Question.status != "rejected",
         Question.embedding.is_not(None))).all()
+    qs = [q for q in qs if q.embedding]  # belt and braces: skip empty vectors
     touched = 0
     for q in qs:
         if q.repeat_group_id is not None:
