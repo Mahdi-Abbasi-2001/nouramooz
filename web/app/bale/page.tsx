@@ -25,7 +25,7 @@ function Settings() {
         <select value={prefs.hour} onChange={e => save({ hour: Number(e.target.value) })} style={{ width: "auto" }}>{Array.from({ length: 14 }, (_, i) => i + 8).map(h => <option key={h} value={h}>{fa(h)}</option>)}</select></label>}
       {check("classes", "تکلیف‌ها و اطلاعیه‌های کلاس")}
       {check("replies", "جواب سؤال‌هایم")}
-      <span className="muted">بین ساعت ۲۲ تا ۸ پیامی فرستاده نمی‌شود. در ربات هم با /stop خاموش می‌شوند.</span>
+      <span className="muted">بین ساعت ۲۲ تا ۸ پیامی فرستاده نمی‌شود. در ربات هم با <bdi dir="ltr">/stop</bdi> خاموش می‌شوند.</span>
       {linked && <button className="linkbtn" onClick={async () => { await api("/me/bale", { method: "DELETE" }); reload(); }}>قطع اتصال «بله»</button>}
       {msg && <span className="muted" role="status">{msg}</span>}
     </div>
