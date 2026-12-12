@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چیدمان‌های داشبورد دانشجو</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Vazirmatn:wght@400;500;700&display=swap">
+<style>
+:root { --bg:#f4f8fb; --surface:#fff; --ink:#172733; --muted:#586a78; --line:#d5e1ea; --accent:#3c96c8; --accent-ink:#216a93; --soft:#e0eff8; --good:#2f8f5b; --bad:#b8473c; --bad-soft:#f8e3e0; color-scheme:light; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 Vazirmatn,Tahoma,sans-serif; }
+h1,h2,h3 { font-family:"Markazi Text",serif; margin:0; line-height:1.3; }
+h1 { font-size:30px; } h2 { font-size:23px; }
+button { font:inherit; cursor:pointer; }
+.bar { position:sticky; top:0; z-index:2; background:var(--ink); color:#fff; padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; }
+.bar button { border:1px solid #ffffff55; background:none; color:#fff; border-radius:99px; padding:3px 16px; }
+.bar button[aria-pressed="true"] { background:#fff; color:var(--ink); font-weight:700; }
+.bar .gap { width:16px; }
+.about { max-width:1080px; margin:14px auto 0; padding:0 16px; color:var(--muted); font-size:14px; }
+.frame { container-type:inline-size; max-width:1080px; margin:0 auto; padding:14px 16px 48px; }
+.frame.phone { max-width:390px; border:1px solid var(--line); border-radius:30px; margin-top:12px; }
+.top { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:14px; font-size:13px; color:var(--muted); align-items:center; }
+.top b { font:700 26px "Markazi Text",serif; color:var(--ink); }
+.page { display:none; flex-direction:column; gap:14px; } .page.on { display:flex; }
+.grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.muted { color:var(--muted); font-size:13px; }
+.btn { border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:99px; padding:8px 20px; font-weight:700; white-space:nowrap; }
+.btn.ghost { background:#fff; color:var(--accent-ink); } .btn.small { padding:2px 14px; font-size:13px; }
+.pill { font-size:12px; font-weight:700; padding:1px 10px; border-radius:99px; background:var(--soft); color:var(--accent-ink); white-space:nowrap; }
+.pill.no { background:var(--bad-soft); color:var(--bad); }
+.ring { width:96px; height:96px; flex:none; border-radius:50%; display:grid; place-items:center; position:relative; background:conic-gradient(var(--accent) var(--p), var(--soft) 0); }
+.ring::before { content:""; position:absolute; inset:9px; border-radius:50%; background:#fff; }
+.ring b { position:relative; font:700 28px "Markazi Text",serif; }
+.ring.small { width:56px; height:56px; } .ring.small::before { inset:6px; } .ring.small b { font-size:18px; }
+.meter { height:8px; border-radius:99px; background:var(--soft); overflow:hidden; } .meter i { display:block; height:100%; background:var(--accent); }
+.item { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line); padding-top:10px; }
+.stat b { font:700 32px/1.1 "Markazi Text",serif; }
+.dots { display:flex; gap:4px; } .dots i { width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font:700 11px/22px Vazirmatn; font-style:normal; text-align:center; }
+.dots i.l { background:#8ec3e1; color:var(--ink); } .dots i.z { background:#e8eff5; }
+.hero { background:var(--soft); border-color:#c3e0f1; }
+.hero .item { border-color:#bfdcee; }
+.join { display:flex; gap:8px; } .join input { flex:1; min-width:0; font:inherit; border:1px solid var(--line); border-radius:14px; padding:8px 12px; }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.tabs span { padding:6px 18px; border-radius:99px; background:#fff; border:1px solid var(--line); }
+.tabs span.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+@container (min-width:760px) {
+  .two { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+  .half { grid-template-columns:1fr 1fr; }
+  .three { grid-template-columns:repeat(3,1fr); }
+  .four { grid-template-columns:repeat(4,1fr) !important; }
+}
+.four { grid-template-columns:1fr 1fr; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-l="a" aria-pressed="true">الف · امروز</button>
+  <button data-l="b" aria-pressed="false">ب · درس‌ها</button>
+  <button data-l="c" aria-pressed="false">ج · یک درس</button>
+  <span class="gap"></span>
+  <button id="phone" aria-pressed="false">نمای موبایل</button>
+</div>
+<p class="about" id="about"></p>
+
+<div class="frame" id="frame">
+  <div class="top"><b>نورآموز</b><span>داشبورد · مرور امروز · درخواست‌ها · بله · خروج</span></div>
+
+  <!-- A: today first -->
+  <section class="page on" id="a">
+    <h1>سلام دانشجوی آزمایشی</h1>
+    <div class="grid two">
+      <div class="card hero">
+        <div class="row"><h2>امروز این‌ها را بخوان</h2><span class="pill">۱۵ دقیقه</span></div>
+        <div class="item"><div><b>مرور کارت‌ها</b><div class="muted">ارتباط انسانی · ۹ سؤال که اشتباه زده‌ای</div></div><button class="btn">شروع</button></div>
+        <div class="item"><div><b>تمرین: رهبری و سبک‌های مدیریتی</b><div class="muted">در ۱۷ از ۱۷ ترم آمده · ۱۰ سؤال</div></div><button class="btn ghost">شروع</button></div>
+        <div class="item"><div><b>تمرین: ارتباطات سازمانی</b><div class="muted">در ۱۷ از ۱۷ ترم آمده · ۵ سؤال</div></div><button class="btn ghost">شروع</button></div>
+      </div>
+      <div class="card">
+        <h2>آمادگی من</h2>
+        <div class="row"><div><b>ارتباط انسانی</b><div class="muted">۴۳۱ سؤال</div></div><div class="ring small" style="--p:25%"><b>۲۵٪</b></div></div>
+        <div class="item"><div><b>اندیشه اسلامی ۲</b><div class="muted">یک آزمون بده تا حساب شود</div></div><button class="btn ghost small">آزمون</button></div>
+        <div class="item"><button class="btn ghost small">افزودن درس</button></div>
+      </div>
+    </div>
+    <div class="grid three">
+      <div class="card"><div class="row"><h2>تکلیف‌ها</h2><span class="pill">نمونه</span></div><b>تکلیف هفته اول</b><span class="muted">۱۰ سؤال · مهلت ۲۴ آذر</span><button class="btn small">شروع</button></div>
+      <div class="card"><h2>آزمون‌های اخیر</h2><div class="row"><span>ارتباط انسانی</span><span class="pill no">۱۰٪</span></div><span class="muted">آزمون شبیه‌سازی · ۲۱ آذر</span></div>
+      <div class="card"><h2>کلاس‌های من</h2><div class="join"><input placeholder="کد کلاس" aria-label="کد کلاس"><button class="btn small">پیوستن</button></div><span class="muted">استاد فقط فعالیت همان درس را می‌بیند.</span></div>
+    </div>
+  </section>
+
+  <!-- B: courses with their topics -->
+  <section class="page" id="b">
+    <h1>سلام دانشجوی آزمایشی</h1>
+    <div class="grid four">
+      <div class="card stat"><span class="muted">کارت برای مرور</span><b>۹</b></div>
+      <div class="card stat"><span class="muted">آزمون داده‌شده</span><b>۱</b></div>
+      <div class="card stat"><span class="muted">میانگین نمره</span><b>۱۰٪</b></div>
+      <div class="card stat"><span class="muted">تکلیف باز (نمونه)</span><b>۱</b></div>
+    </div>
+    <div class="grid half">
+      <div class="card">
+        <div class="row"><div><h2>ارتباط انسانی</h2><span class="muted">۴۳۱ سؤال · ۱۷ ترم</span></div><div class="ring" style="--p:25%"><b>۲۵٪</b></div></div>
+        <b class="muted">پرتکرارترین مباحث در ۴ ترم آخر</b>
+        <div class="item"><span>مکتب کلاسیک مدیریت</span><span class="dots"><i>۳</i><i class="l">۱</i><i>۵</i><i>۵</i></span></div>
+        <div class="item"><span>رهبری و سبک‌های مدیریتی</span><span class="dots"><i>۳</i><i>۳</i><i>۳</i><i>۴</i></span></div>
+        <div class="item"><span>ارتباطات سازمانی</span><span class="dots"><i class="l">۲</i><i>۵</i><i>۴</i><i>۴</i></span></div>
+        <div class="row"><button class="btn">ادامه</button><button class="btn ghost">آزمون شبیه‌سازی</button></div>
+      </div>
+      <div class="card">
+        <div class="row"><div><h2>اندیشه اسلامی ۲</h2><span class="muted">۷۷۷ سؤال</span></div><div class="ring" style="--p:0%"><b>—</b></div></div>
+        <b class="muted">هنوز چیزی تمرین نکرده‌ای</b>
+        <div class="item"><span>وحی و نبوت</span><button class="btn ghost small">تمرین</button></div>
+        <div class="item"><span>امامت و ولایت در شیعه</span><button class="btn ghost small">تمرین</button></div>
+        <div class="item"><span>ولایت فقیه و حکومت اسلامی</span><button class="btn ghost small">تمرین</button></div>
+        <div class="row"><button class="btn">شروع</button><button class="btn ghost">آزمون شبیه‌سازی</button></div>
+      </div>
+    </div>
+    <div class="grid two">
+      <div class="card"><h2>آزمون‌های اخیر</h2><div class="item"><span>ارتباط انسانی · شبیه‌سازی</span><span class="muted">۲۱ آذر</span><span class="pill no">۱۰٪</span></div></div>
+      <div class="card"><h2>کلاس‌های من</h2><div class="join"><input placeholder="کد کلاس" aria-label="کد کلاس"><button class="btn small">پیوستن</button></div></div>
+    </div>
+  </section>
+
+  <!-- C: one course at a time -->
+  <section class="page" id="c">
+    <div class="tabs"><span class="on">ارتباط انسانی</span><span>اندیشه اسلامی ۲</span><span>＋ درس</span></div>
+    <div class="card hero">
+      <div class="row">
+        <div class="ring" style="--p:25%"><b>۲۵٪</b></div>
+        <div style="flex:1"><h1>ارتباط انسانی</h1><div class="muted">آمادگی امروز · ۹ کارت برای مرور</div></div>
+      </div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn">ادامه برنامه امروز</button><button class="btn ghost">آزمون شبیه‌سازی</button><button class="btn ghost">بانک سؤال</button></div>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <div class="row"><h2>مباحث پرتکرار</h2><span class="muted">۴ ترم آخر</span></div>
+        <div class="item"><span>مکتب کلاسیک مدیریت</span><span class="dots"><i>۳</i><i class="l">۱</i><i>۵</i><i>۵</i></span></div>
+        <div class="item"><span>رهبری و سبک‌های مدیریتی</span><span class="dots"><i>۳</i><i>۳</i><i>۳</i><i>۴</i></span></div>
+        <div class="item"><span>تاریخچه اندیشه‌های مدیریت</span><span class="dots"><i>۴</i><i>۶</i><i>۸</i><i class="l">۲</i></span></div>
+        <div class="item"><span>ارتباطات سازمانی</span><span class="dots"><i class="l">۲</i><i>۵</i><i>۴</i><i>۴</i></span></div>
+        <div class="item"><span>مبانی روابط انسانی</span><span class="dots"><i class="l">۱</i><i class="l">۲</i><i class="z"></i><i>۴</i></span></div>
+        <div class="item"><span>قدرت، اختیار و تفویض</span><span class="dots"><i class="z"></i><i>۳</i><i class="l">۲</i><i>۳</i></span></div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card"><h2>برنامه امروز</h2><div class="item"><span>رهبری · ۱۰ سؤال</span><button class="btn small">شروع</button></div><div class="item"><span>ارتباطات سازمانی · ۵ سؤال</span><button class="btn small">شروع</button></div></div>
+        <div class="card"><div class="row"><h2>تکلیف</h2><span class="pill">نمونه</span></div><span>تکلیف هفته اول · مهلت ۲۴ آذر</span></div>
+        <div class="card"><h2>آزمون‌های اخیر</h2><div class="row"><span class="muted">شبیه‌سازی · ۲۱ آذر</span><span class="pill no">۱۰٪</span></div></div>
+        <div class="card"><h2>کلاس‌های من</h2><div class="join"><input placeholder="کد کلاس" aria-label="کد کلاس"><button class="btn small">پیوستن</button></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const ABOUT = {
+  a: "الف: اول می‌گوید امروز چه کاری بکنی. برای دانشجویی که وقت کم دارد. مباحث پرتکرار داخل صفحه درس می‌ماند.",
+  b: "ب: همه درس‌ها کنار هم، هرکدام با مباحث پرتکرارش. برای مقایسه درس‌ها. با درس زیاد، صفحه بلند می‌شود.",
+  c: "ج: هر بار یک درس، با نقشه تکرار روی همان صفحه اول. بیشترین اطلاعات؛ برای دیدن درس دیگر باید زبانه را عوض کنی."
+};
+const about = document.getElementById("about");
+about.textContent = ABOUT.a;
+document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-l]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === b.dataset.l));
+  about.textContent = ABOUT[b.dataset.l];
+});
+document.getElementById("phone").onclick = e => e.target.setAttribute("aria-pressed", document.getElementById("frame").classList.toggle("phone"));
+</script>
+</body>
+</html>

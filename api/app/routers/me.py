@@ -38,6 +38,15 @@ def update_profile(body: Profile, db: Session = Depends(get_db), user: User = De
     return {"ok": True}
 
 
+def _top_topics(db: Session, course_id: int) -> dict:
+    """The three topics that come up in the most terms, for the dashboard."""
+    m = services.topic_map(db, course_id)
+    named = [t for t in m["topics"] if t["topic_id"] is not None]
+    return {"term_count": len(m["terms"]),
+            "top_topics": [{"id": t["topic_id"], "title": t["title"], "terms": t["terms_present"]}
+                           for t in named[:3]]}
+
+
 @router.get("/overview")
 def overview(db: Session = Depends(get_db), user: User = Depends(current_user)):
     now = datetime.now(timezone.utc)
@@ -49,7 +58,8 @@ def overview(db: Session = Depends(get_db), user: User = Depends(current_user)):
             ReviewCard.user_id == user.id, ReviewCard.course_id == course.id, ReviewCard.due <= now))
         courses.append({"id": course.id, "title": course.title, "due_cards": due,
                         "days_left": (exam - now).days if exam and exam > now else None,
-                        "readiness": services.readiness(db, user.id, course.id)})
+                        "readiness": services.readiness(db, user.id, course.id),
+                        **_top_topics(db, course.id)})
     attempts = db.scalars(select(ExamAttempt).where(
         ExamAttempt.user_id == user.id, ExamAttempt.finished_at.is_not(None))
         .order_by(ExamAttempt.finished_at.desc()).limit(8))

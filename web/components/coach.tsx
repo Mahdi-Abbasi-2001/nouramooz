@@ -5,6 +5,64 @@ import { openExam } from "@/lib/exam";
 import { useLoad } from "@/components/ui";
 import { fa } from "@/lib/format";
 
+function PlanItem({ item, course, onStart, onSet }: { item: any; course?: string; onStart: () => void; onSet: (status: string) => void }) {
+  return (
+    <div className="plan-item">
+      <div className="row">
+        <b>{item.type === "review" ? item.title : `تمرین: ${item.title}`}</b>
+        <span className="muted">{course ? `${course} · ` : ""}{fa(item.count)} {item.type === "review" ? "کارت" : "سؤال"}</span>
+      </div>
+      <details><summary className="muted">چرا؟</summary><p className="muted">{item.reason}</p></details>
+      <div className="row">
+        {item.status === "pending" ? <>
+          <button className="btn small" onClick={onStart}>شروع</button>
+          <button className="linkbtn" onClick={() => onSet("skipped")}>امروز نه</button>
+        </> : <>
+          <span className={`pill ${item.status === "done" ? "ok" : ""}`}>{item.status === "done" ? "انجام شد" : "رد شد"}</span>
+          {item.status === "skipped" && <button className="linkbtn" onClick={() => onSet("pending")}>برگرداندن</button>}
+        </>}
+      </div>
+    </div>
+  );
+}
+
+/** Today's plans of all the student's courses in one list, for the dashboard. */
+export function TodayPlan({ courses }: { courses: { id: number; title: string }[] }) {
+  const ids = courses.map(c => c.id).join();
+  const { data, error, reload } = useLoad(() => Promise.all(courses.map(async c => ({ course: c, plan: await api(`/coach/today?course_id=${c.id}`) }))), [ids]);
+  const [msg, setMsg] = useState("");
+  async function act(fn: () => Promise<unknown>) {
+    setMsg("");
+    try { await fn(); } catch (e: any) { setMsg(e.message === "offline" ? "اینترنت وصل نیست." : e.message); }
+  }
+  const rows = data?.flatMap(({ course, plan }) => plan.items.map((item: any) => ({ course, item }))) ?? [];
+  // reviews first: those are the questions about to be forgotten
+  rows.sort((a, b) => Number(b.item.type === "review") - Number(a.item.type === "review"));
+  const minutes = data?.[0]?.plan.minutes;
+  return (
+    <section className="card today-plan">
+      <div className="row">
+        <h2>امروز این‌ها را بخوان</h2>
+        {minutes && <select aria-label="زمان مطالعه برای هر درس" value={minutes} style={{ width: "auto", padding: "4px 10px" }}
+          onChange={e => act(async () => { await api("/coach/settings", { method: "PUT", body: { minutes: Number(e.target.value) } }); await reload(); })}>
+          {Array.from(new Set([10, 15, 30, 45, 60, minutes])).sort((a, b) => a - b).map(m => <option key={m} value={m}>{fa(m)} دقیقه برای هر درس</option>)}
+        </select>}
+      </div>
+      {error ? <button className="btn ghost small" onClick={reload}>برنامه بارگذاری نشد؛ تلاش دوباره</button>
+        : !data ? <span className="muted">در حال آماده کردن برنامه…</span>
+        : courses.length === 0 ? <span className="muted">یک درس اضافه کن تا برنامه‌ات ساخته شود.</span>
+        : rows.length === 0 ? <span className="muted">هنوز سؤالی برای برنامه‌ریزی نیست.</span> : null}
+      {rows.map(({ course, item }) => <PlanItem key={`${course.id}-${item.index}`} item={item} course={course.title}
+        onStart={() => act(async () => {
+          if (item.type === "review") location.href = `/review?course=${course.id}`;
+          else openExam(await api(`/coach/today/${course.id}/${item.index}/start`, { method: "POST" }));
+        })}
+        onSet={status => act(async () => { await api(`/coach/today/${course.id}/${item.index}`, { body: { status } }); await reload(); })} />)}
+      {msg && <p className="error" role="alert">{msg}</p>}
+    </section>
+  );
+}
+
 /** Today's plan for one course. Built by rules on the server, with a reason for every item. */
 export function CoachCard({ courseId }: { courseId: number }) {
   const { data, error, reload } = useLoad(() => api(`/coach/today?course_id=${courseId}`), [courseId]);
@@ -37,24 +95,7 @@ export function CoachCard({ courseId }: { courseId: number }) {
         </select>
       </div>
       {left === 0 && <p className="muted">برنامه امروز تمام شد. آفرین!</p>}
-      {data.items.map((item: any) => (
-        <div className="plan-item" key={item.index}>
-          <div className="row">
-            <b>{item.type === "review" ? item.title : `تمرین: ${item.title}`}</b>
-            <span className="muted">{fa(item.count)} {item.type === "review" ? "کارت" : "سؤال"}</span>
-          </div>
-          <details><summary className="muted">چرا؟</summary><p className="muted">{item.reason}</p></details>
-          <div className="row">
-            {item.status === "pending" ? <>
-              <button className="btn small" onClick={() => start(item)}>شروع</button>
-              <button className="linkbtn" onClick={() => set(item.index, "skipped")}>امروز نه</button>
-            </> : <>
-              <span className={`pill ${item.status === "done" ? "ok" : ""}`}>{item.status === "done" ? "انجام شد" : "رد شد"}</span>
-              {item.status === "skipped" && <button className="linkbtn" onClick={() => set(item.index, "pending")}>برگرداندن</button>}
-            </>}
-          </div>
-        </div>
-      ))}
+      {data.items.map((item: any) => <PlanItem key={item.index} item={item} onStart={() => start(item)} onSet={status => set(item.index, status)} />)}
       {msg && <p className="error" role="alert">{msg}</p>}
     </section>
   );

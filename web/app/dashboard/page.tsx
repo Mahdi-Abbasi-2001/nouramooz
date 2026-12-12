@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { ErrorState, Loading, Ring, StateBlock, useLoad } from "@/components/ui";
+import { ErrorState, Loading, Ring, useLoad } from "@/components/ui";
 import { fa, faDate } from "@/lib/format";
 import { MyAssignments } from "@/components/assignments";
+import { TodayPlan } from "@/components/coach";
+import { startExam } from "@/lib/exam";
 
 const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
 
@@ -33,26 +35,42 @@ export default function Dashboard() {
           </form>
         )}
 
-        <MyAssignments />
-
-        {me.courses.length === 0 && <p className="muted">هنوز درسی نداری. از فهرست پایین اضافه کن.</p>}
-        <div className="grid3">
-          {me.courses.map((c: any) => (
-            <div className="card" key={c.id}>
-              <div className="row"><h2>{c.title}</h2>{c.days_left != null && <span className="pill">{fa(c.days_left)} روز</span>}</div>
-              <div className="row" style={{ flexWrap: "nowrap" }}><Ring value={c.readiness} />
-                <div><div className="muted">آمادگی امروز</div><div className="muted">{fa(c.due_cards)} کارت برای مرور</div></div></div>
-              <a className="btn" href={`/courses/${c.id}`}>ادامه</a>
-            </div>))}
-        </div>
-
-        <div className="cols">
+        <div className="cols today">
+          <div className="stack">
+            <MyAssignments />
+            <TodayPlan courses={me.courses} />
+            {me.courses.some((c: any) => c.top_topics.length > 0) && (
+              <section className="card">
+                <h2>پرتکرارترین مباحث</h2>
+                {me.courses.filter((c: any) => c.top_topics.length > 0).map((c: any) => (
+                  <div className="plan-item" key={c.id}>
+                    <b>{c.title}</b>
+                    {c.top_topics.map((t: any) => (
+                      <div className="row" key={t.id}>
+                        <span>{t.title} <span className="muted">در {fa(t.terms)} از {fa(c.term_count)} ترم</span></span>
+                        <button className="btn ghost small" onClick={() => run(() => startExam(c.id, "practice", { topic_id: t.id }))}>تمرین</button>
+                      </div>))}
+                  </div>))}
+              </section>)}
+          </div>
+          <div className="stack">
           <section className="card">
-            <b>آزمون‌های اخیر</b>
-            {me.recent_exams.length === 0 ? <StateBlock icon="?" title="هنوز آزمونی نداده‌ای" /> :
-              <div className="table"><table><thead><tr><th>درس</th><th>نوع</th><th>نمره</th><th>تاریخ</th></tr></thead><tbody>
-                {me.recent_exams.map((e: any, i: number) => <tr key={i}><td>{e.course}</td><td>{KIND[e.kind]}</td><td>{fa(Math.round(e.score))}٪</td><td>{faDate(e.finished_at)}</td></tr>)}
-              </tbody></table></div>}
+            <h2>آمادگی من</h2>
+            {me.courses.map((c: any) => (
+              <div className="plan-item" key={c.id}>
+                <div className="row" style={{ flexWrap: "nowrap" }}>
+                  <div><a href={`/courses/${c.id}`}><b>{c.title}</b></a>
+                    <div className="muted">{c.readiness == null ? "یک آزمون بده تا حساب شود" : c.due_cards > 0 ? <a href={`/review?course=${c.id}`}>{fa(c.due_cards)} کارت برای مرور ←</a> : "کارتی برای مرور نیست"}</div>
+                    {c.days_left != null && <span className="pill">{fa(c.days_left)} روز تا امتحان</span>}</div>
+                  <Ring value={c.readiness} />
+                </div>
+                <a className="btn ghost small" href={`/courses/${c.id}`}>صفحه درس</a>
+              </div>))}
+            {others.length > 0 && <div className="plan-item">
+              <span className="muted">افزودن درس</span>
+              {others.map((c: any) => <div className="row" key={c.id}><span>{c.title} <span className="muted">{fa(c.question_count)} سؤال</span></span>
+                <button className="btn ghost small" onClick={() => run(() => api(`/courses/${c.id}/enroll`, { body: {} }))}>افزودن</button></div>)}
+            </div>}
           </section>
           <section className="card">
             <b>کلاس‌های من</b>
@@ -64,13 +82,17 @@ export default function Dashboard() {
             <span className="muted">با پیوستن، استاد نام و فعالیت تو را فقط در درس همان کلاس می‌بیند.</span>
             {me.nickname && <button className="linkbtn" onClick={() => setName(me.nickname)}>تغییر نام</button>}
           </section>
+          <section className="card">
+            <b>آزمون‌های اخیر</b>
+            {me.recent_exams.length === 0 ? <span className="muted">هنوز آزمونی نداده‌ای</span> :
+              me.recent_exams.slice(0, 5).map((e: any, i: number) => (
+                <div className="plan-item" key={i}>
+                  <div className="row"><span>{e.course}</span><span className="pill">{fa(Math.round(e.score))}٪</span></div>
+                  <span className="muted">{KIND[e.kind]} · {faDate(e.finished_at)}</span>
+                </div>))}
+          </section>
+          </div>
         </div>
-
-        {others.length > 0 && <>
-          <p className="muted">درس‌های دیگر</p>
-          <div className="grid3">{others.map((c: any) => <div className="card" key={c.id}><b>{c.title}</b><div className="row"><span className="muted">{fa(c.question_count)} سؤال</span>
-            <button className="btn ghost small" onClick={() => run(() => api(`/courses/${c.id}/enroll`, { body: {} }))}>افزودن به درس‌های من</button></div></div>)}</div>
-        </>}
       </div>
     </main>
   );

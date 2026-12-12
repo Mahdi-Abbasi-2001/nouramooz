@@ -94,3 +94,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .hero h1 { font-size: clamp(34px, 5vw, 52px); }
 .section { padding-block-start: 36px; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+/* Student dashboard: today's plan beside readiness, then an even row underneath. */
+@media (min-width: 880px) { .cols.today { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.card.today-plan { background: var(--soft); }
+.ring { background: conic-gradient(var(--accent) var(--p), var(--soft) 0); }
+.today-plan .btn.ghost { background: var(--surface); }
