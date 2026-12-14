@@ -474,3 +474,10 @@ class BookJob(Base):
     error: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ---------- motivation ----------
+class LeaderboardOptIn(Base):
+    """Students who agreed to appear on course leaderboards, by nickname."""
+    __tablename__ = "leaderboard_opt_in"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)

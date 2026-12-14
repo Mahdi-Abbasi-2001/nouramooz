@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import services
+from .. import progress, services
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
@@ -69,7 +69,7 @@ def overview(db: Session = Depends(get_db), user: User = Depends(current_user)):
     for m in db.scalars(select(ClassMember).where(ClassMember.user_id == user.id)):
         c = db.get(ClassRoom, m.class_id)
         classes.append({"id": c.id, "title": c.title, "course": db.get(Course, c.course_id).title})
-    return {"nickname": user.nickname, "courses": courses, "recent_exams": recent, "classes": classes}
+    return {"nickname": user.nickname, "streak": progress.streak(db, user.id), "courses": courses, "recent_exams": recent, "classes": classes}
 
 
 @router.post("/classes")

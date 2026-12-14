@@ -66,7 +66,8 @@ def topic_map(db: Session, course_id: int) -> dict:
 
 def build_exam(db: Session, course: Course, kind: str, topic_id: int | None = None,
                repeated_only: bool = False, term: str | None = None,
-               count: int | None = None, rng: random.Random | None = None) -> list[Question]:
+               count: int | None = None, rng: random.Random | None = None,
+               difficulty: dict[int, float] | None = None, target: float | None = None) -> list[Question]:
     """Pick questions. Mock exams mirror the historical topic mix and avoid repeat-group twins."""
     rng = rng or random.Random()
     n = count or (5 if kind == "quick" else course.exam_question_count)
@@ -88,6 +89,9 @@ def build_exam(db: Session, course: Course, kind: str, topic_id: int | None = No
                 continue
             seen_groups.add(q.repeat_group_id)
         unique.append(q)
+    if kind != "mock" and difficulty and target is not None:
+        # nearest to the wanted difficulty first; unmeasured questions count as average
+        unique.sort(key=lambda q: round(abs(difficulty.get(q.id, 0.5) - target), 1))
     if kind != "mock" or topic_id or len(unique) <= n:
         return unique[:n]
     # topic-weighted sampling for mocks

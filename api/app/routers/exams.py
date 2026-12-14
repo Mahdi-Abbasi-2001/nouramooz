@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import services
+from .. import progress, services
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
@@ -26,8 +26,11 @@ def create_exam(body: ExamCreate, db: Session = Depends(get_db), user: User = De
     course = db.get(Course, body.course_id)
     if not course:
         raise HTTPException(404, "Course not found")
+    # practice adapts to the student; a mock exam has to look like the real one
+    target = progress.target_difficulty(db, user.id, course.id) if body.kind != "mock" else None
     qs = services.build_exam(db, course, body.kind, body.topic_id, body.repeated_only,
-                             body.term, body.count)
+                             body.term, body.count,
+                             difficulty=progress.difficulty(db, course.id) if target else None, target=target)
     if not qs:
         raise HTTPException(409, "This course doesn't have enough approved questions yet")
     minutes = course.exam_minutes if body.kind == "mock" else max(5, len(qs))
