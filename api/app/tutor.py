@@ -55,11 +55,11 @@ def is_probe(message: str) -> bool:
     return any(p.search(text) for p in _PROBES)
 
 
-def exam_in_progress(db: Session, user_id: int) -> bool:
+def exam_in_progress(db: Session, user_id: int, kinds: tuple[str, ...] = ("mock", "assignment")) -> bool:
     """No tutor while a timed mock exam or assignment is running."""
     recent = db.scalars(select(ExamAttempt).where(
         ExamAttempt.user_id == user_id, ExamAttempt.finished_at.is_(None),
-        ExamAttempt.kind.in_(["mock", "assignment"]), ExamAttempt.started_at >= now() - timedelta(hours=4)))
+        ExamAttempt.kind.in_(kinds), ExamAttempt.started_at >= now() - timedelta(hours=4)))
     for a in recent:
         end = services.aware(a.started_at) + timedelta(minutes=a.minutes)
         if a.kind == "assignment":

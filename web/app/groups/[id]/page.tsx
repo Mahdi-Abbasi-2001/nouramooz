@@ -17,7 +17,7 @@ export default function GroupPage({ params }: { params: Promise<{ id: string }> 
   const count = g?.messages.length;
   useEffect(() => { chat.current?.scrollTo({ top: chat.current.scrollHeight }); }, [count]);
   useEffect(() => { // new messages show up without a refresh, while the tab is in front
-    const t = setInterval(() => { if (!document.hidden) reload(); }, 10000);
+    const t = setInterval(() => { if (!document.hidden && !document.documentElement.dataset.lite) reload(); }, 10000);
     return () => clearInterval(t);
   }, [reload]);
   // a failed background refresh keeps the page; losing access still replaces it

@@ -514,3 +514,14 @@ class KeyVote(Base):
     question_id: Mapped[int] = mapped_column(ForeignKey("question.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
     choice: Mapped[int] = mapped_column(Integer)
+
+
+class Feedback(Base):
+    """What users say about the app itself."""
+    __tablename__ = "feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    page: Mapped[str] = mapped_column(String(100), default="")
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

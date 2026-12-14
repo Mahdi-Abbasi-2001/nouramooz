@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import services
+from .. import services, tutor
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
-from ..models import Course, Enrollment, Question, QuestionReport, Topic, User
+from ..models import Course, Enrollment, Lesson, Question, QuestionReport, Topic, User
 from ..schemas import EnrollIn, QuestionOut, ReportIn
 
 router = APIRouter(tags=["courses"])
@@ -85,12 +85,41 @@ def questions(course_id: int, topic_id: int | None = None, term: str | None = No
 def question_detail(question_id: int, db: Session = Depends(get_db),
                     user: User = Depends(current_user)):
     """Reveals the answer and explanation, so only call it after the student answered."""
+    if tutor.exam_in_progress(db, user.id, ("assignment",)):
+        raise HTTPException(409, "Finish your exam first")
     q = db.get(Question, question_id)
     if not q or q.status != "approved":
         raise HTTPException(404, "Question not found")
     exp = q.explanation if q.explanation and q.explanation.status == "approved" else None
     return {"id": q.id, "correct_index": q.correct_index,
             "explanation": exp.text if exp else None, "citation": exp.citation if exp else None}
+
+
+@router.get("/courses/{course_id}/offline")
+def offline_pack(course_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Everything needed to study one course without a connection."""
+    course = _course(db, course_id)
+    if tutor.exam_in_progress(db, user.id, ("assignment",)):
+        raise HTTPException(409, "Finish your exam first")
+    topics = []
+    for t in db.scalars(select(Topic).where(Topic.course_id == course_id).order_by(Topic.id)):
+        lesson = db.get(Lesson, t.id)
+        lesson = lesson if lesson and lesson.status == "published" else None
+        topics.append({"id": t.id, "title": t.title, "summary": lesson.summary if lesson else "",
+                       "points": lesson.points if lesson else [], "pitfalls": lesson.pitfalls if lesson else []})
+    counts = services.repeat_counts(db, course_id)
+    questions, seen = [], set()
+    for q in db.scalars(services.approved(course_id).order_by(Question.term.desc(), Question.number)):
+        if q.correct_index is None or (q.repeat_group_id and q.repeat_group_id in seen):
+            continue
+        seen.add(q.repeat_group_id)
+        exp = q.explanation if q.explanation and q.explanation.status == "approved" else None
+        questions.append({"id": q.id, "topic_id": q.topic_id, "text": q.text, "options": q.options,
+                          "correct_index": q.correct_index, "repeats": counts.get(q.repeat_group_id, 1),
+                          "explanation": exp.text if exp else None, "citation": exp.citation if exp else None})
+    log_event(db, user.id, "offline_save", course_id=course_id)
+    db.commit()
+    return {"id": course.id, "title": course.title, "topics": topics, "questions": questions}
 
 
 @router.post("/questions/{question_id}/report")

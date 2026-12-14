@@ -5,6 +5,7 @@ import { startExam } from "@/lib/exam";
 import { ErrorState, Loading, Option, Ring, useLoad } from "@/components/ui";
 import { TopicQuestions } from "@/components/community";
 import { TopicNotes } from "@/components/notes";
+import { Listen } from "@/components/listen";
 import { fa } from "@/lib/format";
 
 function Frequent({ q }: { q: any }) {
@@ -39,6 +40,7 @@ export default function TopicPage({ params }: { params: Promise<{ id: string }> 
                 <p style={{ margin: 0 }}>{t.lesson.summary}</p>
                 <b>نکته‌های مهم</b><ul>{t.lesson.points.map((p: string, i: number) => <li key={i}>{p}</li>)}</ul>
                 {t.lesson.pitfalls.length > 0 && <><b>اشتباه‌های رایج</b><ul>{t.lesson.pitfalls.map((p: string, i: number) => <li key={i}>{p}</li>)}</ul></>}
+                <Listen text={[t.title, t.lesson.summary, ...t.lesson.points, ...t.lesson.pitfalls].join(". ")} />
                 <span className="muted">این خلاصه با کمک هوش مصنوعی نوشته و پیش از انتشار بازبینی شده است.</span>
               </> : <span className="muted">خلاصه این مبحث هنوز آماده نشده است. از استاد هوشمند بپرس یا تمرین کن.</span>}
               <div className="row" style={{ justifyContent: "flex-start" }}>

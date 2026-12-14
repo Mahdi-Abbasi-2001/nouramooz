@@ -110,3 +110,11 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .bubble.student { align-self: flex-start; background: var(--accent); color: var(--on); }
 .bubble.tutor { align-self: flex-end; background: var(--surface); border: 1px solid var(--line); }
 ul { margin: 0; padding-inline-start: 20px; }
+
+/* Accessibility and display settings */
+.skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--surface); padding: 8px 12px; border-radius: 12px; z-index: 10; }
+.skip:focus { top: 8px; }
+:root[data-text="large"] body { zoom: 1.18; }
+:root[data-lite] body, :root[data-lite] h1, :root[data-lite] h2, :root[data-lite] h3 { font-family: Tahoma, sans-serif; }
+:root[data-lite] .sk { animation: none; }
+@media print { .top, .side, .skip, .btn, select { display: none !important; } body { background: #fff; } }

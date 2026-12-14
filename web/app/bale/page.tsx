@@ -23,7 +23,7 @@ function Settings() {
       {check("daily", "یادآوری روزانه مرور و امتحان")}
       {(prefs.daily || prefs.groups) && <label className="row" style={{ justifyContent: "flex-start" }}>ساعت (به وقت تهران)
         <select value={prefs.hour} onChange={e => save({ hour: Number(e.target.value) })} style={{ width: "auto" }}>{Array.from({ length: 14 }, (_, i) => i + 8).map(h => <option key={h} value={h}>{fa(h)}</option>)}</select></label>}
-      {check("classes", "تکلیف‌ها و اطلاعیه‌های کلاس")}
+      {check("classes", "کلاس‌ها: تکلیف‌ها و اطلاعیه‌ها (برای استاد: خلاصه جمعه‌ها)")}
       {check("replies", "جواب سؤال‌هایم")}
       {check("groups", "خلاصه روزانه پیام‌های گروه‌های مطالعه")}
       <span className="muted">بین ساعت ۲۲ تا ۸ پیامی فرستاده نمی‌شود. در ربات هم با <bdi dir="ltr">/stop</bdi> خاموش می‌شوند.</span>

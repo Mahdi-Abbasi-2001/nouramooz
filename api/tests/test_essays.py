@@ -62,3 +62,15 @@ def test_votes_only_on_unkeyed_questions_and_hidden_until_voting(client, admin, 
     assert r["counts"] == [0, 0, 1, 0]
     assert client.get("/admin/key-votes", headers=admin).json()[0]["total"] == 1
     assert client.get("/admin/key-votes", headers=student).status_code == 403
+
+
+def test_answers_are_not_revealed_during_a_timed_assignment(client, admin, student, fresh_db):
+    cid = approved_course(client, admin)
+    teacher, room = make_class(client, admin, student, cid)
+    pack = client.get(f"/courses/{cid}/offline", headers=student).json()
+    assert pack["questions"][0]["correct_index"] is not None
+    a = client.post(f"/teacher/classes/{room}/assignments", headers=teacher,
+                    json={"title": "تمرین", "count": 1, "minutes": 10, "due_at": later(2)}).json()
+    client.post(f"/me/assignments/{a['id']}/start", headers=student)
+    assert client.get(f"/courses/{cid}/offline", headers=student).status_code == 409
+    assert client.get(f"/questions/{pack['questions'][0]['id']}", headers=student).status_code == 409

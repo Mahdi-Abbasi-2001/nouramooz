@@ -6,15 +6,16 @@ import "./globals.css";
 const body = Vazirmatn({ subsets: ["arabic", "latin"], variable: "--font-body" });
 const head = Markazi_Text({ subsets: ["arabic", "latin"], variable: "--font-head" });
 
-export const metadata = { title: "نورآموز" };
-export const viewport = { width: "device-width", initialScale: 1 };
+export const metadata = { title: "نورآموز", manifest: "/manifest.webmanifest", icons: { icon: "/icon-192.png", apple: "/icon-192.png" } };
+export const viewport = { width: "device-width", initialScale: 1, themeColor: "#3c96c8" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fa" dir="rtl" className={`${body.variable} ${head.variable}`} suppressHydrationWarning>
       <body>
+        <a className="skip" href="#content">رفتن به متن اصلی</a>
         <Header />
-        {children}
+        <div id="content" tabIndex={-1}>{children}</div>
       </body>
     </html>
   );

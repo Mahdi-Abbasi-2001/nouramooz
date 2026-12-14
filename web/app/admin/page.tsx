@@ -6,11 +6,13 @@ import { fa, pct } from "@/lib/format";
 import Bank from "./bank";
 import Jobs from "./jobs";
 import Textbook from "./textbook";
+import AdminEssays from "./essays";
+import Research from "./research";
 import Lessons from "./lessons";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها", coach: "مربی هوشمند", book: "کتاب درسی" } as const;
+const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها", coach: "مربی هوشمند", book: "کتاب درسی", essays: "سؤال تشریحی", research: "آمار و گزارش" } as const;
 type Tab = keyof typeof TABS;
 
 /** Run an action, show its outcome, then reload the section. */
@@ -65,8 +67,8 @@ function Stats() {
 
 /** Navigation, in the same side column the other dashboards use. */
 const GROUPS: [string, Tab[]][] = [
-  ["", ["stats"]],
-  ["محتوا", ["bank", "book", "jobs", "courses", "review", "lessons", "explanations", "coach"]],
+  ["", ["stats", "research"]],
+  ["محتوا", ["bank", "essays", "book", "jobs", "courses", "review", "lessons", "explanations", "coach"]],
   ["کاربران", ["teachers", "tickets", "reports"]],
 ];
 
@@ -244,6 +246,35 @@ function CoachRuns() {
   </section>;
 }
 
+function KeyVotes() {
+  const load = useLoad<any[]>(() => api("/admin/key-votes"), []);
+  const { msg, run } = useAction(load.reload);
+  return <section className="card">
+    <h2>کلیدهای پیشنهادی دانشجویان</h2>
+    <Msg text={msg} />
+    <Guard load={load}>{list => list.length === 0 ? <span className="muted">رأیی ثبت نشده است.</span> : list.map((q: any) => (
+      <div className="plan-item" key={q.id}>
+        <bdi>{q.text}</bdi><span className="muted">{q.course} · {fa(q.total)} رأی</span>
+        {q.options.map((o: string, i: number) => <div className="row" key={i}><span>{fa(i + 1)}. <bdi>{o}</bdi> <span className="muted">({fa(q.counts[i])})</span></span>
+          <button className="btn ghost small" onClick={() => run(() => api(`/admin/questions/${q.id}`, { method: "PATCH", body: { correct_index: i } }), "کلید ثبت شد")}>این کلید است</button></div>)}
+      </div>))}</Guard>
+  </section>;
+}
+
+function UserFeedback() {
+  const load = useLoad<any[]>(() => api("/admin/feedback"), []);
+  const { msg, run } = useAction(load.reload);
+  return <section className="card">
+    <h2>بازخورد کاربران</h2>
+    <Msg text={msg} />
+    <Guard load={load}>{list => list.length === 0 ? <span className="muted">هنوز بازخوردی نیست.</span> : list.map((f: any) => (
+      <div className="plan-item" key={f.id}>
+        <bdi style={{ whiteSpace: "pre-wrap" }}>{f.text}</bdi>
+        <div className="row"><span className="muted">کاربر {fa(f.user)}</span>{f.resolved ? <span className="pill ok">دیده شد</span> : <button className="btn ghost small" onClick={() => run(() => api(`/admin/feedback/${f.id}/resolve`, { method: "POST" }), "ثبت شد")}>دیدم</button>}</div>
+      </div>))}</Guard>
+  </section>;
+}
+
 function ReportedContent() {
   const load = useLoad<any[]>(() => api("/admin/content"), []);
   const { msg, run } = useAction(load.reload);
@@ -268,6 +299,8 @@ function Reports() {
   return <>
     <ReportedPosts />
     <ReportedContent />
+    <KeyVotes />
+    <UserFeedback />
     <Msg text={msg} />
     <Guard load={load}>{list => list.length === 0 ? <StateBlock icon="✓" title="گزارش بازی درباره سؤال‌ها نیست" /> :
       <div className="card table"><table><thead><tr><th>سؤال</th><th>دلیل</th><th></th></tr></thead><tbody>
@@ -277,7 +310,7 @@ function Reports() {
   </>;
 }
 
-const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports, coach: CoachRuns, book: Textbook };
+const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports, coach: CoachRuns, book: Textbook, essays: AdminEssays, research: Research };
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");

@@ -5,6 +5,7 @@ import { startExam } from "@/lib/exam";
 import { ErrorState, Heatmap, Loading, Meter, Ring, StateBlock, useLoad } from "@/components/ui";
 import { fa, faDate, pct } from "@/lib/format";
 import { CoachCard } from "@/components/coach";
+import { Leaderboard, ShareCard } from "@/components/motivation";
 
 export default function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number(use(params).id);
@@ -67,12 +68,16 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
               <button className="btn" onClick={() => start("mock")}>شروع آزمون شبیه‌سازی</button>
               <button className="btn ghost" onClick={() => start("quick")}>آزمون سریع ۵ سؤالی</button>
               <a className="btn ghost" href="/review">مرور امروز</a>
+              <a className="btn ghost" href={`/courses/${id}/tonight`}>شب امتحان</a>
+              <a href={`/courses/${id}/essays`}>سؤال‌های تشریحی</a>
+              {forecast != null && <ShareCard course={course.title} value={forecast} />}
             </section>
             <form className="card" onSubmit={saveDate}>
               <b>تاریخ امتحان</b>
               {course?.exam_date && <span className="muted">{faDate(course.exam_date)}</span>}
               <div className="row inline"><input type="date" aria-label="تاریخ امتحان" value={date} onChange={e => setDate(e.target.value)} required /><button className="btn small">ذخیره</button></div>
             </form>
+            <Leaderboard courseId={id} />
             {progress.weak_topics.length > 0 && <section className="card">
               <b>مباحثی که تمرین لازم دارند</b>
               {progress.weak_topics.slice(0, 3).map((t: any) => <div key={t.topic}><div className="row"><span>{t.topic}</span><span className="muted">{pct(t.accuracy)}</span></div><Meter value={t.accuracy} /></div>)}

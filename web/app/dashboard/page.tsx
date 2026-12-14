@@ -7,6 +7,7 @@ import { MyAssignments } from "@/components/assignments";
 import { TodayPlan } from "@/components/coach";
 import { MyAnnouncements } from "@/components/community";
 import { startExam } from "@/lib/exam";
+import { Streak } from "@/components/motivation";
 
 const KIND: Record<string, string> = { mock: "آزمون شبیه‌سازی", quick: "آزمون سریع", practice: "تمرین", assignment: "تکلیف" };
 
@@ -27,7 +28,7 @@ export default function Dashboard() {
   return (
     <main>
       <div className="stack">
-        <h1>{me.nickname ? `سلام ${me.nickname}` : "سلام!"}</h1>
+        <div className="row"><h1>{me.nickname ? `سلام ${me.nickname}` : "سلام!"}</h1><Streak streak={me.streak} /></div>
         {msg && <p role="status">{msg}</p>}
         {(!me.nickname || name !== null) && (
           <form className="card" onSubmit={e => { e.preventDefault(); run(() => api("/me", { method: "PATCH", body: { nickname: name } }), "ذخیره شد"); setName(null); }}>

@@ -4,11 +4,23 @@ import { usePathname } from "next/navigation";
 import { OFFLINE, api, getToken, logout } from "@/lib/api";
 import { fa } from "@/lib/format";
 
+/** Display choices kept on this device. */
+export function applyPrefs() {
+  try {
+    const root = document.documentElement;
+    for (const key of ["mode", "text", "lite"]) {
+      const value = localStorage.getItem(key);
+      if (value) root.dataset[key] = value; else delete root.dataset[key];
+    }
+  } catch {}
+}
+
 export function Header() {
   const path = usePathname();
   const [me, setMe] = useState<any>(null);
   useEffect(() => {
-    try { if (localStorage.getItem("mode") === "dark") document.documentElement.dataset.mode = "dark"; } catch {}
+    applyPrefs();
+    navigator.serviceWorker?.register("/sw.js").catch(() => {});
     if (getToken()) api("/auth/me").then(setMe).catch(() => {});
   }, []);
   function toggle() {
@@ -21,7 +33,7 @@ export function Header() {
     <header className="top">
       <a className="brand" href="/">نورآموز</a>
       <nav>
-        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/groups", "گروه‌ها")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}</>}
+        {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/groups", "گروه‌ها")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}{link("/settings", "تنظیمات")}</>}
         {me?.is_teacher && link("/teacher", "استاد")}
         {me?.is_admin && link("/admin", "مدیریت")}
         {!me && path !== "/login" && link("/login", "ورود")}
@@ -76,7 +88,7 @@ export function Ring({ value }: { value: number | null }) {
   );
 }
 
-export const Meter = ({ value }: { value: number }) => <div className="meter"><i style={{ width: `${Math.round(value * 100)}%` }} /></div>;
+export const Meter = ({ value }: { value: number }) => <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}><i style={{ width: `${Math.round(value * 100)}%` }} /></div>;
 
 /** Topic x term circles; the number is how many questions that topic had in that term. */
 export function Heatmap({ map, onTopic }: { map: any; onTopic: (topicId: number) => void }) {
@@ -91,7 +103,7 @@ export function Heatmap({ map, onTopic }: { map: any; onTopic: (topicId: number)
           </button>
           {terms.map(term => {
             const n = t.per_term[term] || 0;
-            return <b key={term} className={`l${Math.min(n, 3)}`}>{n ? fa(n) : ""}</b>;
+            return <b key={term} className={`l${Math.min(n, 3)}`} aria-label={`${t.title}، ترم ${fa(term)}: ${fa(n)} سؤال`} role="img">{n ? fa(n) : ""}</b>;
           })}
         </div>
       ))}
