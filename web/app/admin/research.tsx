@@ -21,7 +21,7 @@ function Report({ courseId }: { courseId: number }) {
       <span className="muted">{fa(data.questions)} سؤال از {fa(data.terms)} ترم · {fa(data.repeated_questions)} سؤال تکراری · نرخ تکرار {pct(data.repetition_rate)}</span>
       <div className="table"><table><thead><tr><th>مبحث</th><th>سؤال</th><th>ترم</th></tr></thead>
         <tbody>{data.topics.map((t: any) => <tr key={t.title}><td>{t.title}</td><td>{fa(t.questions)}</td><td>{fa(t.terms_present)} ({pct(t.share_of_terms)})</td></tr>)}</tbody></table></div>
-      {data.groups_by_terms.map((g: any) => <span className="muted" key={g.terms}>{fa(g.groups)} سؤال در {fa(g.terms)} ترم آمده است.</span>)}
+      {data.groups_by_terms.filter((g: any) => g.terms > 1).map((g: any) => <span className="muted" key={g.terms}>{fa(g.groups)} سؤال در {fa(g.terms)} ترم آمده است.</span>)}
       <div className="row" style={{ justifyContent: "flex-start" }}>
         <button className="btn small" onClick={() => download(`repetition-${courseId}.csv`, [["مبحث", "سؤال", "ترم", "سهم ترم‌ها"], ...data.topics.map((t: any) => [t.title, t.questions, t.terms_present, t.share_of_terms])])}>دریافت CSV</button>
         <button className="btn ghost small" onClick={() => window.print()}>چاپ</button>

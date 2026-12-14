@@ -68,4 +68,4 @@ def progress(course_id: int, db: Session = Depends(get_db), user: User = Depends
     return {"days_left": days_left, "due_cards": due or 0,
             "readiness_today": services.readiness(db, user.id, course_id),
             "readiness_on_exam_day": services.readiness(db, user.id, course_id, exam_date) if exam_date else None,
-            "weak_topics": topics[:5], "topics": topics}
+            "weak_topics": [t for t in topics if t["accuracy"] < 0.7][:5], "topics": topics}

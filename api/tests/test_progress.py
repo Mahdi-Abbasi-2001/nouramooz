@@ -85,3 +85,12 @@ def test_bale_gets_todays_plan_and_teachers_a_friday_summary(client, admin, stud
     assert [n["chat_id"] for n in week] == ["t"] and "۱ از ۱" in week[0]["text"]
     assert not [n for n in reminders.pending(db, friday(9)) if n["key"].startswith("week:")]
     db.close()
+
+
+def test_a_topic_answered_well_is_not_called_weak(client, admin, student, fresh_db):
+    cid = make_course(client, admin)
+    answer_exam(client, student, cid, choice=1)
+    p = client.get(f"/progress/{cid}", headers=student).json()
+    assert p["topics"]
+    assert p["weak_topics"] == [t for t in p["topics"] if t["accuracy"] < 0.7]
+    assert all(t["accuracy"] < 0.7 for t in p["weak_topics"])

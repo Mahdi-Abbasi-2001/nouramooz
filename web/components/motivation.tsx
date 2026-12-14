@@ -29,6 +29,7 @@ export function Leaderboard({ courseId }: { courseId: number }) {
       <span className="muted">تعداد سؤال‌های متفاوتی که در هفت روز گذشته درست جواب داده شده. فقط کسانی که بخواهند دیده می‌شوند.</span>
       {data.top.length === 0 ? <span className="muted">هنوز کسی در جدول نیست.</span> : data.top.map(row)}
       {data.mine && data.mine.rank > 10 && row(data.mine)}
+      {data.joined && !data.mine && <span className="muted">نام تو ثبت شده است و بعد از اولین جواب درستِ این هفته در جدول می‌آید.</span>}
       <button className="linkbtn" onClick={() => join(!data.joined)}>{data.joined ? "نامم را از جدول بردار" : "من هم در جدول باشم (با نامم)"}</button>
       {msg && <span className="error">{msg}</span>}
     </section>

@@ -18,9 +18,11 @@ export function applyPrefs() {
 export function Header() {
   const path = usePathname();
   const [me, setMe] = useState<any>(null);
+  const [signedOut, setSignedOut] = useState(false); // not merely unreachable: there is no login at all
   useEffect(() => {
     applyPrefs();
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    setSignedOut(!getToken());
     if (getToken()) api("/auth/me").then(setMe).catch(() => {});
   }, []);
   function toggle() {
@@ -36,7 +38,8 @@ export function Header() {
         {me && <>{link("/dashboard", "داشبورد")}{link("/review", "مرور امروز")}{link("/tutor", "استاد هوشمند")}{link("/plan", "برنامه ترم")}{link("/groups", "گروه‌ها")}{link("/tickets", "درخواست‌ها")}{link("/bale", "بله")}{link("/settings", "تنظیمات")}</>}
         {me?.is_teacher && link("/teacher", "استاد")}
         {me?.is_admin && link("/admin", "مدیریت")}
-        {!me && path !== "/login" && link("/login", "ورود")}
+        {!me && signedOut && path !== "/login" && link("/login", "ورود")}
+        {!me && !signedOut && link("/offline", "مطالعه بدون اینترنت")}
         <button className="linkbtn" onClick={toggle}>حالت تیره/روشن</button>
         {me && <button className="linkbtn" onClick={() => logout()}>خروج</button>}
       </nav>
