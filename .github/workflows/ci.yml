@@ -1,0 +1,26 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04  # ships with Google Chrome, used by the browser tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: Install
+        run: |
+          python -m venv api/.venv
+          api/.venv/bin/pip install -e "api[dev,e2e]"
+          npm ci --prefix web
+      - name: API
+        run: cd api && .venv/bin/ruff check . --exclude migrations/versions && .venv/bin/python -m pytest -q
+      - name: Bot
+        run: cd bot && ../api/.venv/bin/python -m pytest -q test_bot.py
+      - name: Web
+        run: cd web && npx tsc --noEmit && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build
+      - name: Browser journeys
+        run: api/.venv/bin/python -m pytest -q e2e

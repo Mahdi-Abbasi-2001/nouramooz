@@ -1,0 +1,44 @@
+# On a server:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Only Caddy is reachable from outside.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      WEB_DOMAIN: "${WEB_DOMAIN:?set it in .env}"
+      API_DOMAIN: "${API_DOMAIN:?set it in .env}"
+    volumes: [./infra/Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data]
+    depends_on: [web, api]
+  api:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      DEV_MODE: "false"
+      WEB_BASE_URL: "https://${WEB_DOMAIN}"
+  worker:
+    restart: unless-stopped
+    environment: {DEV_MODE: "false"}
+  web:
+    restart: unless-stopped
+    ports: !reset []
+    build:
+      context: ./web
+      args: {NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"}
+    environment: {NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"}
+  bot:
+    restart: unless-stopped
+    environment:
+      DEV_MODE: "false"
+      WEB_BASE_URL: "https://${WEB_DOMAIN}"
+  db: {restart: unless-stopped}
+  redis: {restart: unless-stopped}
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment: {PGHOST: db, PGUSER: nouramooz, PGPASSWORD: "${POSTGRES_PASSWORD}", PGDATABASE: nouramooz}
+    volumes: [./infra/backup.sh:/backup.sh:ro, ./infra/backups:/backups]
+    entrypoint: ["sh", "/backup.sh"]
+    depends_on: {db: {condition: service_healthy}}
+volumes:
+  caddy_data:

@@ -1,25 +1,29 @@
+import hmac
 import logging
 import secrets
-import time
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from .. import services
 from ..config import get_settings
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
-from ..models import Teacher, User
+from ..models import LoginCode, LoginRequest, Teacher, User, now
 from ..schemas import OTPRequest, OTPVerify, TokenOut
 from ..security import create_token, normalize_phone
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 log = logging.getLogger("nouramooz")
-# base build: in-memory; replace with Redis + SMS provider for launch
-_otps: dict[str, tuple[str, float, int]] = {}  # phone -> code, expiry, wrong guesses
-_requests: dict[str, list[float]] = {}
 OTP_SECONDS, OTP_TRIES, OTP_PER_HOUR = 300, 5, 5
+
+
+def _hash(phone: str, code: str) -> str:
+    """Codes are not stored as written; the secret keeps the five digits from being guessed offline."""
+    return hmac.new(get_settings().jwt_secret.encode(), f"{phone}:{code}".encode(), "sha256").hexdigest()
 
 
 def send_sms(phone: str, code: str) -> None:
@@ -28,18 +32,21 @@ def send_sms(phone: str, code: str) -> None:
 
 
 @router.post("/request-otp")
-def request_otp(body: OTPRequest):
+def request_otp(body: OTPRequest, db: Session = Depends(get_db)):
     phone = normalize_phone(body.phone)
     if not (phone.startswith("09") and len(phone) == 11 and phone.isdigit()):
         raise HTTPException(422, "Enter a valid mobile number like 09123456789")
     s = get_settings()
     if not s.dev_mode:  # otherwise asking for new codes would give unlimited guesses
-        recent = [t for t in _requests.get(phone, []) if t > time.time() - 3600]
-        if len(recent) >= OTP_PER_HOUR:
+        hour_ago = now() - timedelta(hours=1)
+        db.execute(delete(LoginRequest).where(LoginRequest.at < hour_ago))
+        if db.scalar(select(func.count(LoginRequest.id)).where(LoginRequest.phone == phone)) >= OTP_PER_HOUR:
             raise HTTPException(429, "Too many codes requested; try again later")
-        _requests[phone] = [*recent, time.time()]
+        db.add(LoginRequest(phone=phone))
     code = s.dev_otp_code or f"{secrets.randbelow(100000):05d}"
-    _otps[phone] = (code, time.time() + OTP_SECONDS, 0)
+    db.merge(LoginCode(phone=phone, code=_hash(phone, code),
+                       expires=now() + timedelta(seconds=OTP_SECONDS), wrong=0))
+    db.commit()
     send_sms(phone, code)
     return {"sent": True}
 
@@ -47,15 +54,17 @@ def request_otp(body: OTPRequest):
 @router.post("/verify", response_model=TokenOut)
 def verify(body: OTPVerify, db: Session = Depends(get_db)):
     phone = normalize_phone(body.phone)
-    code, expires, wrong = _otps.get(phone, ("", 0.0, 0))
     guess = body.code.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
-    if time.time() > expires or not secrets.compare_digest(guess.encode(), code.encode()):
-        if wrong + 1 >= OTP_TRIES:
-            _otps.pop(phone, None)
-        elif phone in _otps:
-            _otps[phone] = (code, expires, wrong + 1)
+    saved = db.get(LoginCode, phone)
+    if (not saved or services.aware(saved.expires) < now()
+            or not hmac.compare_digest(saved.code, _hash(phone, guess))):
+        if saved:
+            saved.wrong += 1
+            if saved.wrong >= OTP_TRIES:
+                db.delete(saved)
+            db.commit()
         raise HTTPException(401, "That code isn't right")
-    _otps.pop(phone, None)
+    db.delete(saved)
     user = db.scalar(select(User).where(User.phone == phone))
     if not user:
         user = User(phone=phone, is_admin=phone in get_settings().admin_phone_set)

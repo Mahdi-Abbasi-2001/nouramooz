@@ -525,3 +525,19 @@ class Feedback(Base):
     page: Mapped[str] = mapped_column(String(100), default="")
     resolved: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+# ---------- login codes (survive restarts and work with several API processes) ----------
+class LoginCode(Base):
+    __tablename__ = "login_code"
+    phone: Mapped[str] = mapped_column(String(20), primary_key=True)
+    code: Mapped[str] = mapped_column(String(64))
+    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    wrong: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class LoginRequest(Base):
+    __tablename__ = "login_request"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

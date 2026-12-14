@@ -1,0 +1,15 @@
+# HTTPS is obtained and renewed automatically for the names in .env
+{$WEB_DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:3000
+}
+
+{$API_DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy api:8000
+}

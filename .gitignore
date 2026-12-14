@@ -16,3 +16,6 @@ api/data/
 *.db-wal
 *.db-shm
 *.tsbuildinfo
+infra/backups/*
+!infra/backups/.gitkeep
+data/gold/

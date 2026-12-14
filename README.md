@@ -52,7 +52,10 @@ rate on hand-transcribed pages (`page01.png` + `page01.txt`). Set `OCR_ENGINE` t
 cd api && .venv/bin/python -m pytest        # API flow tests use a fake LLM
 cd bot && ../api/.venv/bin/python -m pytest test_bot.py --rootdir .
 cd web && npx tsc --noEmit
+api/.venv/bin/python -m pytest e2e          # browser journeys; build the web app first
 ```
+
+Parsing accuracy on hand-checked questions: `python -m scripts.accuracy` (run in `api/`).
 
 ## Layout
 
@@ -61,6 +64,5 @@ cd web && npx tsc --noEmit
 
 ## Before launch (not done yet)
 
-Alembic migrations (tables are created at startup), a real SMS provider for OTP (`send_sms` in `routers/auth.py`),
-Redis-backed OTP storage and rate limits, Iranian cloud deployment (Liara/ArvanCloud), HTTPS, backups,
-and permission from the PNU cultural office for using past papers.
+A real SMS provider for login codes (`send_sms` in `routers/auth.py`), deployment on an Iranian server
+(`docs/deploy.md`), permission from the PNU cultural office for using past papers, and a measured parsing accuracy.
