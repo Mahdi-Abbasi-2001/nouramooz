@@ -12,7 +12,7 @@ See `docs/design/handoff.md` for the design tokens and `docs/design-pack.md` for
 ```bash
 # API
 cd api && uv venv --python 3.12 .venv && uv pip install -p .venv -e ".[dev]"
-export DATABASE_URL=sqlite:///./demo.db ADMIN_PHONES=09120000000 JOBS_INLINE=true
+export DEV_MODE=true DATABASE_URL=sqlite:///./demo.db ADMIN_PHONES=09120000000 JOBS_INLINE=true
 .venv/bin/python -m scripts.seed_demo          # demo course with 3 terms of questions
 .venv/bin/uvicorn app.main:app --port 8000
 
@@ -26,9 +26,12 @@ Open http://localhost:3000. Log in with any mobile number; the dev OTP code is `
 ## Run everything with Docker
 
 ```bash
-cp .env.example .env     # fill LLM_* values, JWT_SECRET, BOT_SECRET, BALE_BOT_TOKEN
+cp .env.example .env     # fill POSTGRES_PASSWORD, JWT_SECRET, BOT_SECRET, LLM_* and BALE_BOT_TOKEN
 docker compose up --build
 ```
+
+`DEV_MODE=true` is for your own computer: it permits the development secrets written in this repository and the
+login code `12345`. Without it the API refuses to start unless `JWT_SECRET` and `BOT_SECRET` are long random values.
 
 ## Real papers (needs an LLM)
 

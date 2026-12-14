@@ -13,7 +13,8 @@ import httpx
 API = os.environ.get("API_URL", "http://localhost:8000")
 TOKEN = os.environ.get("BALE_BOT_TOKEN", "")
 BASE = f"{os.environ.get('BALE_API_BASE', 'https://tapi.bale.ai')}/bot{TOKEN}"
-SECRET = os.environ.get("BOT_SECRET", "dev-bot-secret")
+DEV = os.environ.get("DEV_MODE", "").lower() in ("1", "true", "yes")
+SECRET = os.environ.get("BOT_SECRET") or ("dev-bot-secret" if DEV else "")
 WEB = os.environ.get("WEB_BASE_URL", "http://localhost:3000")
 OUTBOX_SECONDS = int(os.environ.get("OUTBOX_SECONDS", "300"))
 HELP = "/review مرور امروز\n/quick آزمون سریع ۵ سؤالی\n/stop خاموش کردن یادآوری‌ها\n/resume روشن کردن دوباره"
@@ -187,6 +188,9 @@ class Bot:
 async def main():
     if not TOKEN:
         raise SystemExit("BALE_BOT_TOKEN is not set")
+    if not DEV and (len(SECRET) < 32 or SECRET == "dev-bot-secret"):
+        raise SystemExit("BOT_SECRET must be a long random value (openssl rand -hex 32). "
+                         "On your own computer only, set DEV_MODE=true.")
     async with httpx.AsyncClient(timeout=40) as http:
         bot = Bot(http)
         await asyncio.gather(bot.poll(), bot.reminders())

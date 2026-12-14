@@ -9,6 +9,7 @@ from PIL import Image
 
 _tmp = tempfile.mkdtemp()
 os.environ.update({
+    "DEV_MODE": "true",
     "DATABASE_URL": f"sqlite:///{_tmp}/test.db", "UPLOAD_DIR": f"{_tmp}/uploads",
     "JOBS_INLINE": "true", "JOBS_SYNC": "true", "DEV_OTP_CODE": "12345", "ADMIN_PHONES": "09120000000",
     "OCR_ENGINE": "vision_llm", "LLM_BASE_URL": "http://fake",

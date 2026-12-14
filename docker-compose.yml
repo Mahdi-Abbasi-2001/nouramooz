@@ -1,7 +1,11 @@
+x-app-env: &app-env
+  UPLOAD_DIR: /data/uploads
+  DATABASE_URL: "postgresql+psycopg://nouramooz:${POSTGRES_PASSWORD:?set it in .env}@db:5432/nouramooz"
+
 services:
   db:
     image: postgres:16
-    environment: {POSTGRES_USER: nouramooz, POSTGRES_PASSWORD: nouramooz, POSTGRES_DB: nouramooz}
+    environment: {POSTGRES_USER: nouramooz, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}", POSTGRES_DB: nouramooz}
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck: {test: ["CMD-SHELL", "pg_isready -U nouramooz"], interval: 5s, retries: 10}
   redis:
@@ -9,7 +13,7 @@ services:
   api:
     build: ./api
     env_file: .env
-    environment: {UPLOAD_DIR: /data/uploads}
+    environment: *app-env
     volumes: [uploads:/data/uploads]
     ports: ["8000:8000"]
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_started}}
@@ -17,7 +21,7 @@ services:
     build: ./api
     command: python -m app.worker
     env_file: .env
-    environment: {UPLOAD_DIR: /data/uploads}
+    environment: *app-env
     volumes: [uploads:/data/uploads]
     depends_on: [api]
   web:
