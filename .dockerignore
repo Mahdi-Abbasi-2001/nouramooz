@@ -1,0 +1,17 @@
+# used by the root Dockerfile; nothing private may reach a build
+.git
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.bundle
+**/*.pdf
+data
+**/data
+**/.venv
+**/node_modules
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+infra/backups
