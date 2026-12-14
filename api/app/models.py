@@ -481,3 +481,36 @@ class LeaderboardOptIn(Base):
     """Students who agreed to appear on course leaderboards, by nickname."""
     __tablename__ = "leaderboard_opt_in"
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
+
+
+# ---------- descriptive questions and answer-key votes ----------
+class Essay(Base):
+    __tablename__ = "essay"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+    topic_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text)
+    model_answer: Mapped[str] = mapped_column(Text)
+    points: Mapped[int] = mapped_column(Integer, default=2)
+    status: Mapped[str] = mapped_column(String(10), default="draft")  # draft|published
+
+
+class EssayAnswer(Base):
+    __tablename__ = "essay_answer"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    essay_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)  # None: not graded
+    feedback: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class KeyVote(Base):
+    """A student's guess at the answer of a question that has no key."""
+    __tablename__ = "key_vote"
+    __table_args__ = (UniqueConstraint("question_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    choice: Mapped[int] = mapped_column(Integer)

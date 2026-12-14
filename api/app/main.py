@@ -15,6 +15,7 @@ from .routers import (
     community,
     courses,
     digest,
+    essays,
     exams,
     groups,
     learn,
@@ -36,7 +37,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Nouramooz API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().web_base_url, "http://localhost:3000"],
                    allow_methods=["*"], allow_headers=["*"])
-for r in (auth.router, books.router, courses.router, exams.router, review.router, digest.router, tickets.router, assignments.router, learn.router, community.router, groups.router, coach.router, me.router, progress.router, teacher.router,
+for r in (auth.router, books.router, courses.router, exams.router, review.router, digest.router, tickets.router, assignments.router, learn.router, community.router, groups.router, coach.router, me.router, progress.router, essays.router, teacher.router,
           admin.router):
     app.include_router(r)
 
