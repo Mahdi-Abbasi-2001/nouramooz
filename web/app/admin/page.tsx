@@ -40,6 +40,8 @@ function Waiting({ todo }: { todo: any }) {
     [todo.lessons, "درس‌نامه پیش‌نویس", "lessons", "تا منتشر نشود دانشجو نمی‌بیند"],
     [todo.posts, "پیام گزارش‌شده", "reports", "کسی آن را نامناسب دانسته است"],
     [todo.explanations, "توضیح پیش‌نویس", "explanations", "آماده بازبینی"],
+    [todo.key_votes, "سؤال با کلید پیشنهادی", "reports", "دانشجویان رأی داده‌اند، تصمیم با توست"],
+    [todo.feedback, "بازخورد تازه", "reports", "کسی نظرش را فرستاده است"],
   ];
   const open = items.filter(i => i[0] > 0);
   return (

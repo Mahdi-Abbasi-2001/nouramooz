@@ -22,7 +22,9 @@ from ..models import (
     Event,
     ExamAttempt,
     Explanation,
+    Feedback,
     Job,
+    KeyVote,
     Lesson,
     Note,
     Page,
@@ -490,6 +492,10 @@ def _todo(db: Session) -> dict:
                              .where(ContentReport.resolved.is_(False))).all()),
             "explanations": db.scalar(select(func.count()).select_from(Explanation)
                                       .where(Explanation.status == "draft")),
+            "feedback": count(Feedback, Feedback.resolved.is_(False)),
+            "key_votes": db.scalar(select(func.count(func.distinct(KeyVote.question_id)))
+                                   .join(Question, Question.id == KeyVote.question_id)
+                                   .where(Question.correct_index.is_(None), Question.status == "approved")),
             "pending": [{"course_id": i, "course": t, "count": n} for i, t, n in pending]}
 
 

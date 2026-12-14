@@ -61,6 +61,9 @@ def test_votes_only_on_unkeyed_questions_and_hidden_until_voting(client, admin, 
     r = client.post(f"/questions/{qid}/vote", headers=student, json={"choice": 2}).json()
     assert r["counts"] == [0, 0, 1, 0]
     assert client.get("/admin/key-votes", headers=admin).json()[0]["total"] == 1
+    assert client.get("/admin/stats", headers=admin).json()["todo"]["key_votes"] == 1
+    client.patch(f"/admin/questions/{qid}", headers=admin, json={"correct_index": 2})
+    assert client.get("/admin/stats", headers=admin).json()["todo"]["key_votes"] == 0
     assert client.get("/admin/key-votes", headers=student).status_code == 403
 
 

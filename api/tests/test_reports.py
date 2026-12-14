@@ -18,6 +18,8 @@ def test_feedback_reaches_the_admin_and_is_limited(client, admin, student, fresh
         assert client.post("/feedback", headers=student, json={"text": "عالی بود"}).status_code == 200
     assert client.post("/feedback", headers=student, json={"text": "دوباره"}).status_code == 429
     items = client.get("/admin/feedback", headers=admin).json()
+    assert client.get("/admin/stats", headers=admin).json()["todo"]["feedback"] == len(items)
     client.post(f"/admin/feedback/{items[0]['id']}/resolve", headers=admin)
+    assert client.get("/admin/stats", headers=admin).json()["todo"]["feedback"] == len(items) - 1
     assert client.get("/admin/feedback", headers=admin).json()[-1]["resolved"] is True
     assert client.get("/admin/feedback", headers=student).status_code == 403
