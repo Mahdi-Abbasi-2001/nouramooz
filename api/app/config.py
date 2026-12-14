@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 30
     dev_otp_code: str = ""  # a fixed login code; dev mode only
     admin_phones: str = ""
+    # No SMS provider yet: show students their code on the login screen. Anyone who knows a student's
+    # number can then sign in as them; admins and teachers still need the code from the server log.
+    mock_sms: bool = False
+    new_accounts_per_day: int = 200  # only limits mock mode, where accounts cost nothing to make
 
     llm_base_url: str = ""
     llm_api_key: str = ""

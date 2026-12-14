@@ -31,6 +31,12 @@ def send_sms(phone: str, code: str) -> None:
     log.warning("OTP for %s is %s (no SMS provider yet)", phone, code)
 
 
+def _privileged(db: Session, phone: str) -> bool:
+    user = db.scalar(select(User).where(User.phone == phone))
+    return phone in get_settings().admin_phone_set or bool(
+        user and (user.is_admin or db.get(Teacher, user.id)))
+
+
 @router.post("/request-otp")
 def request_otp(body: OTPRequest, db: Session = Depends(get_db)):
     phone = normalize_phone(body.phone)
@@ -48,6 +54,8 @@ def request_otp(body: OTPRequest, db: Session = Depends(get_db)):
                        expires=now() + timedelta(seconds=OTP_SECONDS), wrong=0))
     db.commit()
     send_sms(phone, code)
+    if s.mock_sms and not _privileged(db, phone):
+        return {"sent": True, "code": code}
     return {"sent": True}
 
 
@@ -67,6 +75,12 @@ def verify(body: OTPVerify, db: Session = Depends(get_db)):
     db.delete(saved)
     user = db.scalar(select(User).where(User.phone == phone))
     if not user:
+        s = get_settings()
+        if s.mock_sms and phone not in s.admin_phone_set and db.scalar(
+                select(func.count(User.id)).where(User.created_at >= now() - timedelta(days=1))
+        ) >= s.new_accounts_per_day:
+            db.commit()
+            raise HTTPException(429, "Too many new accounts today")
         user = User(phone=phone, is_admin=phone in get_settings().admin_phone_set)
         db.add(user)
         db.flush()

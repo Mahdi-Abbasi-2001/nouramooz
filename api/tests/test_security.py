@@ -40,3 +40,18 @@ def test_code_requests_are_limited_outside_dev_mode(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "dev_mode", False)
     codes = [client.post("/auth/request-otp", json={"phone": "09123330000"}).status_code for _ in range(6)]
     assert codes == [200] * 5 + [429]
+
+
+def test_mock_sms_shows_codes_to_students_only(client, fresh_db, monkeypatch):
+    from app.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "mock_sms", True)
+    student = client.post("/auth/request-otp", json={"phone": "09123334455"}).json()
+    assert client.post("/auth/verify", json={"phone": "09123334455", "code": student["code"]}).status_code == 200
+    admin = next(iter(s.admin_phone_set))
+    assert "code" not in client.post("/auth/request-otp", json={"phone": admin}).json()
+    monkeypatch.setattr(s, "new_accounts_per_day", 1)
+    code = client.post("/auth/request-otp", json={"phone": "09125556677"}).json()["code"]
+    assert client.post("/auth/verify", json={"phone": "09125556677", "code": code}).status_code == 429
+    monkeypatch.setattr(s, "mock_sms", False)
+    assert "code" not in client.post("/auth/request-otp", json={"phone": "09123334455"}).json()

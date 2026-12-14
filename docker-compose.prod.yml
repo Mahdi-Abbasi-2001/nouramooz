@@ -27,6 +27,7 @@ services:
       args: {NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"}
     environment: {NEXT_PUBLIC_API_URL: "https://${API_DOMAIN}"}
   bot:
+    profiles: [bot]  # needs a Bale token; start it with --profile bot
     restart: unless-stopped
     environment:
       DEV_MODE: "false"
