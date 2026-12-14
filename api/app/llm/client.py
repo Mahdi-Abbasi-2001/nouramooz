@@ -12,6 +12,7 @@ from ..config import get_settings
 class LLM(Protocol):
     def chat_json(self, system: str, user: str) -> dict: ...
     def vision_text(self, image_png: bytes, prompt: str) -> str: ...
+    def chat_tools(self, messages: list[dict], tools: list[dict]) -> dict: ...
     def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
@@ -68,6 +69,13 @@ class OpenAICompatLLM:
         if r.choices[0].finish_reason == "length":
             raise ValueError("The model's reply was cut off at the token limit")
         return extract_json(r.choices[0].message.content or "")
+
+    def chat_tools(self, messages: list[dict], tools: list[dict]) -> dict:
+        """One step of a tool-using conversation; returns the assistant message."""
+        r = self.client.chat.completions.create(
+            model=self.s.llm_model, temperature=0.2, max_tokens=1500, messages=messages, tools=tools,
+            timeout=40, extra_body=self._extra_body())
+        return r.choices[0].message.model_dump(exclude_none=True)
 
     def vision_text(self, image_png: bytes, prompt: str) -> str:
         b64 = base64.b64encode(image_png).decode()

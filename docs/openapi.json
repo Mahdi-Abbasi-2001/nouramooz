@@ -5623,6 +5623,48 @@
     }
    }
   },
+  "/admin/coach-runs": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Coach Runs",
+    "description": "What the agent decided and why, plus how often each kind of plan gets done.",
+    "operationId": "coach_runs_admin_coach_runs_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/admin/reports": {
    "get": {
     "tags": [
@@ -7003,16 +7045,31 @@
    "Settings": {
     "properties": {
      "minutes": {
-      "type": "integer",
-      "maximum": 120.0,
-      "minimum": 5.0,
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 120.0,
+        "minimum": 5.0
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Minutes"
+     },
+     "agent": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agent"
      }
     },
     "type": "object",
-    "required": [
-     "minutes"
-    ],
     "title": "Settings"
    },
    "Text": {

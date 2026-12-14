@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { openExam } from "@/lib/exam";
 import { useLoad } from "@/components/ui";
@@ -26,15 +26,27 @@ function PlanItem({ item, course, onStart, onSet }: { item: any; course?: string
   );
 }
 
+/** While the agent is deciding, look again every few seconds. */
+function usePoll(on: boolean, reload: () => void) {
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => { if (!document.hidden) reload(); }, 3000);
+    return () => clearInterval(t);
+  }, [on, reload]);
+}
+
 /** Today's plans of all the student's courses in one list, for the dashboard. */
 export function TodayPlan({ courses }: { courses: { id: number; title: string }[] }) {
   const ids = courses.map(c => c.id).join();
   const { data, error, reload } = useLoad(() => Promise.all(courses.map(async c => ({ course: c, plan: await api(`/coach/today?course_id=${c.id}`) }))), [ids]);
   const [msg, setMsg] = useState("");
+  const thinking = !!data?.some(d => d.plan.thinking);
+  usePoll(thinking, reload);
   async function act(fn: () => Promise<unknown>) {
     setMsg("");
     try { await fn(); } catch (e: any) { setMsg(e.message === "offline" ? "اینترنت وصل نیست." : e.message); }
   }
+  const coach = data?.[0]?.plan.agent;
   const rows = data?.flatMap(({ course, plan }) => plan.items.map((item: any) => ({ course, item }))) ?? [];
   // reviews first: those are the questions about to be forgotten
   rows.sort((a, b) => Number(b.item.type === "review") - Number(a.item.type === "review"));
@@ -52,6 +64,13 @@ export function TodayPlan({ courses }: { courses: { id: number; title: string }[
         : !data ? <span className="muted">در حال آماده کردن برنامه…</span>
         : courses.length === 0 ? <span className="muted">یک درس اضافه کن تا برنامه‌ات ساخته شود.</span>
         : rows.length === 0 ? <span className="muted">هنوز سؤالی برای برنامه‌ریزی نیست.</span> : null}
+      {coach?.available && <label className="row muted" style={{ justifyContent: "flex-start" }}>
+        <input type="checkbox" style={{ width: "auto" }} checked={coach.on}
+          onChange={e => act(async () => { await api("/coach/settings", { method: "PUT", body: { agent: e.target.checked } }); await reload(); })} />
+        مربی هوشمند: برنامه را با نگاه به پیشرفت من بچیند
+      </label>}
+      {thinking && <span className="muted" role="status">مربی دارد برنامه امروز را بررسی می‌کند…</span>}
+      {data?.filter(d => d.plan.note).map(d => <p className="explain" style={{ margin: 0 }} key={d.course.id}><b>{d.course.title}: </b><bdi>{d.plan.note}</bdi></p>)}
       {rows.map(({ course, item }) => <PlanItem key={`${course.id}-${item.index}`} item={item} course={course.title}
         onStart={() => act(async () => {
           if (item.type === "review") location.href = `/review?course=${course.id}`;
@@ -63,10 +82,11 @@ export function TodayPlan({ courses }: { courses: { id: number; title: string }[
   );
 }
 
-/** Today's plan for one course. Built by rules on the server, with a reason for every item. */
+/** Today's plan for one course. Built by rules, or by the coach agent if the student switched it on. */
 export function CoachCard({ courseId }: { courseId: number }) {
   const { data, error, reload } = useLoad(() => api(`/coach/today?course_id=${courseId}`), [courseId]);
   const [msg, setMsg] = useState("");
+  usePoll(!!data?.thinking, reload);
   if (error) return <section className="card"><b>برنامه امروز</b><span className="muted">برنامه بارگذاری نشد.</span><button className="btn ghost small" onClick={reload}>تلاش دوباره</button></section>;
   if (!data || data.items.length === 0) return null;
 
@@ -94,6 +114,8 @@ export function CoachCard({ courseId }: { courseId: number }) {
           {Array.from(new Set([10, 15, 30, 45, 60, data.minutes])).sort((a, b) => a - b).map(m => <option key={m} value={m}>{fa(m)} دقیقه</option>)}
         </select>
       </div>
+      {data.thinking && <span className="muted" role="status">مربی دارد برنامه امروز را بررسی می‌کند…</span>}
+      {data.note && <p className="explain" style={{ margin: 0 }}><bdi>{data.note}</bdi></p>}
       {left === 0 && <p className="muted">برنامه امروز تمام شد. آفرین!</p>}
       {data.items.map((item: any) => <PlanItem key={item.index} item={item} onStart={() => start(item)} onSet={status => set(item.index, status)} />)}
       {msg && <p className="error" role="alert">{msg}</p>}

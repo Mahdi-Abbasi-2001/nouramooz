@@ -9,7 +9,7 @@ import Lessons from "./lessons";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها" } as const;
+const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها", coach: "مربی هوشمند" } as const;
 type Tab = keyof typeof TABS;
 
 /** Run an action, show its outcome, then reload the section. */
@@ -65,7 +65,7 @@ function Stats() {
 /** Navigation, in the same side column the other dashboards use. */
 const GROUPS: [string, Tab[]][] = [
   ["", ["stats"]],
-  ["محتوا", ["bank", "jobs", "courses", "review", "lessons", "explanations"]],
+  ["محتوا", ["bank", "jobs", "courses", "review", "lessons", "explanations", "coach"]],
   ["کاربران", ["teachers", "tickets", "reports"]],
 ];
 
@@ -224,6 +224,25 @@ function ReportedPosts() {
   </section>;
 }
 
+const RUN_STATUS: Record<string, string> = { ok: "اعمال شد", failed: "ناموفق؛ برنامه قاعده‌ای ماند", running: "در حال اجرا", unused: "اعمال نشد؛ دانشجو شروع کرده بود" };
+
+function CoachRuns() {
+  const load = useLoad(() => api("/admin/coach-runs"), []);
+  const share = (r: any) => (r.items ? `${fa(Math.round((100 * r.done) / r.items))}٪ از ${fa(r.items)} مورد` : "هنوز داده‌ای نیست");
+  return <section className="card">
+    <h2>تصمیم‌های مربی هوشمند</h2>
+    <Guard load={load}>{d => <>
+      <span className="muted">انجام‌شده در سی روز گذشته · مربی: {share(d.completion.agent)} · برنامه قاعده‌ای: {share(d.completion.rules)}</span>
+      {d.runs.length === 0 ? <span className="muted">هنوز اجرایی ثبت نشده است.</span> : d.runs.map((r: any) => (
+        <details className="plan-item" key={r.id}>
+          <summary>{r.course} · دانشجوی {fa(r.student)} · <span className="muted">{RUN_STATUS[r.status] ?? r.status}</span></summary>
+          {r.note && <p><bdi>{r.note}</bdi></p>}
+          <pre dir="ltr" style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{r.trace.map((t: any) => JSON.stringify(t)).join("\n")}</pre>
+        </details>))}
+    </>}</Guard>
+  </section>;
+}
+
 function ReportedContent() {
   const load = useLoad<any[]>(() => api("/admin/content"), []);
   const { msg, run } = useAction(load.reload);
@@ -257,7 +276,7 @@ function Reports() {
   </>;
 }
 
-const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports };
+const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports, coach: CoachRuns };
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");

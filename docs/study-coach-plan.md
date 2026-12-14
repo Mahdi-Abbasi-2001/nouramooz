@@ -1,4 +1,4 @@
-# Study coach: plan (phase 1 built, the agent is not)
+# Study coach (phases 1 and 2 built)
 
 ## What it does
 Each day the coach decides what one student should do for each course, prepares it, explains why, and adjusts
@@ -16,7 +16,12 @@ skip/done, and the minutes-per-day setting from Phase 3; Bale delivery is not bu
   in the last 3 days before the exam, only the most frequent topics and missed questions.
 - This is the fallback whenever the model is unavailable, and the baseline the agent has to beat.
 
-## Phase 2: the agent loop
+## Phase 2: the agent loop — BUILT
+Code: `api/app/agent.py`, tests in `api/tests/test_agent.py`. Differences from the design below: the model has no
+`create_practice_set`; it names topics and amounts in `save_plan` and the server picks the questions and writes
+every number in the reasons. It is opt-in, runs in a background thread, and keeps the rule plan on any failure.
+`GET /admin/coach-runs` shows each run and compares how often agent and rule items get done.
+
 The model gets the student's state and a small set of tools, all scoped to that one student:
 
 | Tool | Reads or writes | Backed by |

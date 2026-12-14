@@ -5,7 +5,7 @@ learns, practises, asks and gets help.
 
 ## Built
 - Practise: question bank, mock exams, spaced review, repeated topics.
-- Plan: daily plan, exam dates and a term page.
+- Plan: daily plan, exam dates and a term page; an opt-in coach agent that builds the plan from the student's progress.
 - Learn: topic pages with AI-drafted lessons (admin publishes), a course tutor.
 - Connect: questions and answers per topic, study groups, shared text notes, reporting and moderation.
 - Teach: classes, assignments, announcements, unanswered student questions.

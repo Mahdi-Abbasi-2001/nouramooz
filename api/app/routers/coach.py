@@ -5,17 +5,18 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .. import coach, services
+from .. import agent, coach, services
 from ..db import get_db
 from ..deps import current_user
 from ..events import log_event
-from ..models import CoachSetting, Course, ExamAttempt, StudyPlan, User
+from ..models import AgentOptIn, CoachSetting, Course, ExamAttempt, StudyPlan, User
 
 router = APIRouter(prefix="/coach", tags=["coach"])
 
 
 class Settings(BaseModel):
-    minutes: int = Field(ge=5, le=120)
+    minutes: int | None = Field(default=None, ge=5, le=120)
+    agent: bool | None = None
 
 
 class ItemStatus(BaseModel):
@@ -78,8 +79,14 @@ def today(course_id: int, db: Session = Depends(get_db), user: User = Depends(cu
         if review:  # appended, so the other items keep their positions
             plan.items = [*plan.items, *review]
             db.commit()
+    if plan:
+        agent.maybe_start(db, plan, minutes)
+    thinking, note = agent.state(db, user.id, course_id)
     days = coach.days_to_exam(db, user.id, course_id)
     return {"day": coach.today(), "minutes": minutes,
+            "agent": {"available": agent.available(), "on": agent.enabled(db, user.id)},
+            "thinking": thinking, "made_by": plan.source if plan else "rules",
+            "note": note if plan and plan.source == "agent" else "",
             "cram": days is not None and days <= coach.CRAM_DAYS,
             "items": [_view(db, user, plan, i, n) for n, i in enumerate(plan.items)] if plan else []}
 
@@ -119,10 +126,17 @@ def set_status(course_id: int, index: int, body: ItemStatus, db: Session = Depen
 
 @router.put("/settings")
 def settings(body: Settings, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    s = db.get(CoachSetting, user.id) or CoachSetting(user_id=user.id)
-    s.minutes = body.minutes
-    db.add(s)
-    # rebuild today's plans with the new time budget
-    db.execute(delete(StudyPlan).where(StudyPlan.user_id == user.id, StudyPlan.day == coach.today()))
+    if body.agent is not None:
+        row = db.get(AgentOptIn, user.id)
+        if body.agent and not row:
+            db.add(AgentOptIn(user_id=user.id))
+        elif not body.agent and row:
+            db.delete(row)
+    if body.minutes is not None:
+        s = db.get(CoachSetting, user.id) or CoachSetting(user_id=user.id)
+        s.minutes = body.minutes
+        db.add(s)
+        # rebuild today's plans with the new time budget
+        db.execute(delete(StudyPlan).where(StudyPlan.user_id == user.id, StudyPlan.day == coach.today()))
     db.commit()
-    return {"minutes": s.minutes}
+    return {"minutes": _minutes(db, user.id), "agent": agent.enabled(db, user.id)}

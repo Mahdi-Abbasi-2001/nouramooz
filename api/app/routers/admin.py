@@ -8,12 +8,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from .. import jobs, services
+from .. import agent, coach, jobs, services
 from ..config import get_settings
 from ..db import get_db
 from ..deps import admin_user
 from ..llm.client import get_llm
 from ..models import (
+    AgentRun,
     Answer,
     BookChunk,
     ContentReport,
@@ -31,6 +32,7 @@ from ..models import (
     Question,
     QuestionReport,
     ReviewCard,
+    StudyPlan,
     Teacher,
     Ticket,
     Topic,
@@ -355,6 +357,21 @@ def set_explanation(question_id: int, status: str, text: str | None = None,
         e.text = text
     db.commit()
     return {"ok": True}
+
+
+@router.get("/coach-runs")
+def coach_runs(db: Session = Depends(get_db)):
+    """What the agent decided and why, plus how often each kind of plan gets done."""
+    since = (now() - timedelta(days=30)).date().isoformat()
+    totals = {"agent": {"done": 0, "items": 0}, "rules": {"done": 0, "items": 0}}
+    for plan in db.scalars(select(StudyPlan).where(StudyPlan.day >= since, StudyPlan.day < coach.today())):
+        row = totals.get(plan.source, totals["rules"])
+        row["items"] += len(plan.items)
+        row["done"] += sum(agent.item_status(db, i) == "done" for i in plan.items)
+    runs = db.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(50))
+    return {"completion": totals, "runs": [
+        {"id": r.id, "student": r.user_id, "course": db.get(Course, r.course_id).title, "day": r.day,
+         "status": r.status, "note": r.note, "trace": r.trace} for r in runs]}
 
 
 @router.get("/reports")

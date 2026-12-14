@@ -215,6 +215,25 @@ class StudyPlan(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class AgentOptIn(Base):
+    """Students who asked the coach agent to plan for them (a row means yes)."""
+    __tablename__ = "agent_opt_in"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
+
+
+class AgentRun(Base):
+    """Every agent run, so an admin can inspect any decision."""
+    __tablename__ = "agent_run"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"))
+    day: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="running")  # running|ok|failed|unused
+    note: Mapped[str] = mapped_column(Text, default="")
+    trace: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Teacher(Base):
     """A user an admin made a teacher."""
     __tablename__ = "teacher"
