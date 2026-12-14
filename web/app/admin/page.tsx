@@ -5,11 +5,12 @@ import { ErrorState, Loading, StateBlock, useLoad } from "@/components/ui";
 import { fa, pct } from "@/lib/format";
 import Bank from "./bank";
 import Jobs from "./jobs";
+import Textbook from "./textbook";
 import Lessons from "./lessons";
 import Teachers from "./teachers";
 import AdminTickets from "./tickets";
 
-const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها", coach: "مربی هوشمند" } as const;
+const TABS = { stats: "نمای کلی", bank: "درس‌ها و بانک سؤال", jobs: "کارهای پردازش", courses: "مباحث درس‌ها", review: "بازبینی سؤال", teachers: "اساتید", tickets: "درخواست‌ها", lessons: "درس‌نامه‌ها", explanations: "توضیحات", reports: "گزارش‌ها", coach: "مربی هوشمند", book: "کتاب درسی" } as const;
 type Tab = keyof typeof TABS;
 
 /** Run an action, show its outcome, then reload the section. */
@@ -65,7 +66,7 @@ function Stats() {
 /** Navigation, in the same side column the other dashboards use. */
 const GROUPS: [string, Tab[]][] = [
   ["", ["stats"]],
-  ["محتوا", ["bank", "jobs", "courses", "review", "lessons", "explanations", "coach"]],
+  ["محتوا", ["bank", "book", "jobs", "courses", "review", "lessons", "explanations", "coach"]],
   ["کاربران", ["teachers", "tickets", "reports"]],
 ];
 
@@ -276,7 +277,7 @@ function Reports() {
   </>;
 }
 
-const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports, coach: CoachRuns };
+const SECTIONS: Record<Tab, () => React.JSX.Element> = { stats: Stats, courses: Courses, review: ReviewQueue, bank: Bank, jobs: Jobs, lessons: Lessons, teachers: Teachers, tickets: AdminTickets, explanations: Explanations, reports: Reports, coach: CoachRuns, book: Textbook };
 
 export default function Admin() {
   const [tab, setTab] = useState<Tab>("stats");

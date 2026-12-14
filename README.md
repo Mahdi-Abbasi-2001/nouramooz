@@ -38,7 +38,8 @@ login code `12345`. Without it the API refuses to start unless `JWT_SECRET` and 
 Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_VISION_MODEL`, `EMBEDDING_MODEL` to any OpenAI-compatible
 endpoint reachable from Iran. Then in `/admin`: create the course and its topics (chapters of the textbook),
 upload a past paper, review the parsed questions (lowest confidence first), approve, then press
-"update repeat grouping". Upload textbook text via `POST /admin/courses/{id}/book` to ground explanations.
+"update repeat grouping". Add the course textbook under «کتاب درسی» (only a book you may use); the tutor and
+explanations then cite its page numbers.
 
 ## OCR engine choice
 

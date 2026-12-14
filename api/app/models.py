@@ -455,3 +455,22 @@ class ContentReport(Base):
     ref_id: Mapped[int] = mapped_column(Integer)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
     resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class BookJob(Base):
+    """Reading one uploaded textbook in the background."""
+    __tablename__ = "book_job"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id"), index=True)
+    file_name: Mapped[str] = mapped_column(String(300), default="")
+    file_path: Mapped[str] = mapped_column(String(500))
+    first_page: Mapped[int] = mapped_column(Integer, default=1)  # PDF page that is the book's page 1
+    force_ocr: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(10), default="queued")  # queued|running|done|failed|cancelled
+    total_pages: Mapped[int] = mapped_column(Integer, default=0)
+    done_pages: Mapped[int] = mapped_column(Integer, default=0)
+    ocr_pages: Mapped[int] = mapped_column(Integer, default=0)
+    empty_pages: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

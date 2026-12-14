@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -16,7 +16,6 @@ from ..llm.client import get_llm
 from ..models import (
     AgentRun,
     Answer,
-    BookChunk,
     ContentReport,
     Course,
     CourseAlias,
@@ -68,18 +67,6 @@ def add_alias(course_id: int, alias_code: str, db: Session = Depends(get_db)):
     db.add(CourseAlias(course_id=course_id, alias_code=alias_code))
     db.commit()
     return {"ok": True}
-
-
-@router.post("/courses/{course_id}/book")
-def upload_book_text(course_id: int, pages: list[str] = Body(...), db: Session = Depends(get_db)):
-    """Textbook text, one string per page (page numbers start at 1). Embedded for retrieval."""
-    chunks = [BookChunk(course_id=course_id, page=i, text=t) for i, t in enumerate(pages, 1) if t.strip()]
-    vectors = get_llm().embed([c.text[:2000] for c in chunks])
-    for c, v in zip(chunks, vectors, strict=True):
-        c.embedding = v
-    db.add_all(chunks)
-    db.commit()
-    return {"chunks": len(chunks)}
 
 
 class TopicName(BaseModel):

@@ -33,6 +33,31 @@ def job_parse(job_id: int) -> None:
         db.close()
 
 
+def job_book(job_id: int) -> None:
+    from .llm.client import get_llm
+    from .models import BookJob, now
+    from .pipeline import book
+
+    db = SessionLocal()
+    try:
+        job = db.get(BookJob, job_id)
+        if not job or job.status == "cancelled":
+            return
+        job.status, job.error = "running", ""
+        job.done_pages = job.ocr_pages = job.empty_pages = 0
+        db.commit()
+        try:
+            book.process(db, get_llm(), job)
+        except Exception as e:
+            db.rollback()
+            job = db.get(BookJob, job_id)
+            job.status, job.error = "failed", str(e)[:1000]
+        job.finished_at = now()
+        db.commit()
+    finally:
+        db.close()
+
+
 def job_generate_lessons(course_id: int) -> None:
     from sqlalchemy import select
 
@@ -112,7 +137,7 @@ def resume_interrupted() -> None:
     recognised and skipped."""
     from sqlalchemy import select
 
-    from .models import Job
+    from .models import BookJob, Job
 
     s = get_settings()
     if not s.jobs_inline or s.jobs_sync:
@@ -121,6 +146,8 @@ def resume_interrupted() -> None:
     try:
         for job in db.scalars(select(Job).where(Job.status.in_(["queued", "running"]))):
             enqueue(job_parse, job.id)
+        for job in db.scalars(select(BookJob).where(BookJob.status.in_(["queued", "running"]))):
+            enqueue(job_book, job.id)
     finally:
         db.close()
 
