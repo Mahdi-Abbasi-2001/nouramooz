@@ -37,3 +37,20 @@ The Bale bot stays off until you have a token; then add `--profile bot` to the c
 - Daily dumps are written to `infra/backups/`; copy them somewhere else. Restore with
   `gunzip -c FILE | docker compose exec -T db psql -U nouramooz nouramooz`
 - Uploaded files are in the `uploads` volume; back it up too.
+
+## Liara (small demo, one app)
+Live demo: https://nouramooz.liara.run. One Docker app (512 MB, `small-g2`, `basic` tier) with a 1 GB disk at
+`/data` holding the SQLite database, uploads and generated secrets. Only the demo course is loaded.
+
+Redeploy after committing:
+```
+infra/single/deploy-liara.sh nouramooz --team-id <team id>
+```
+It builds the web app on your computer, because Liara's builders timed out on the full `Dockerfile`.
+
+Settings (app environment): `DEV_MODE=false`, `MOCK_SMS=true`, `SEED_DEMO=true`, `ADMIN_PHONES`,
+`WEB_BASE_URL`, `OCR_ENGINE=tesseract`, `EMBEDDING_MODEL=local`. For the AI features add `LLM_BASE_URL`,
+`LLM_API_KEY`, `LLM_MODEL` in the console. The admin's login code appears in `liara logs`.
+
+Create it again with: `liara network create`, then `liara app create --platform docker --plan small-g2
+--feature-plan basic --network <name>`, then `liara disk create --name data --size 1`.
