@@ -37,3 +37,6 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["B008", "E501"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]  # not migrations or scripts, which are run from the source folder
