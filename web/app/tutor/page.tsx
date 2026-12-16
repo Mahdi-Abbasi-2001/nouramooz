@@ -9,7 +9,6 @@ const ERRORS: Record<string, string> = {
   "You've reached today's question limit": "سقف پرسش‌های امروزت تمام شد. فردا دوباره بپرس.",
   offline: "اینترنت وصل نیست.",
 };
-const STARTERS = ["این مبحث را ساده توضیح بده", "نکته‌های مهم امتحانی چیست؟", "یک مثال بزن"];
 
 export default function Tutor() {
   const [ctx, setCtx] = useState<{ course?: number; topic?: number; question?: number } | null>(null);
@@ -21,6 +20,10 @@ export default function Tutor() {
   const [course, setCourse] = useState<number | null>(null);
   const current = course ?? ctx?.course ?? courses.data?.find(c => c.enrolled)?.id ?? courses.data?.[0]?.id;
   const past = useLoad<any>(() => (current ? api(`/tutor/history?course_id=${current}`) : Promise.resolve(null)), [current]);
+  const q = ctx?.question && (course === null || course === ctx.course) ? `&question_id=${ctx.question}` : "";
+  const tp = ctx?.topic && (course === null || course === ctx.course) ? `&topic_id=${ctx.topic}` : "";
+  const ideas = useLoad<string[]>(
+    () => (current ? api(`/tutor/suggestions?course_id=${current}${tp}${q}`) : Promise.resolve([])), [current, tp, q]);
   const [sent, setSent] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
@@ -58,7 +61,7 @@ export default function Tutor() {
           <div ref={end} />
         </div>
         {msg && <p className="error" role="alert">{msg}</p>}
-        <div className="chips">{(about.question ? ["چرا این گزینه درست است؟", ...STARTERS.slice(1)] : STARTERS).map(s => <button key={s} onClick={() => ask(s)} disabled={!!sent}>{s}</button>)}</div>
+        <div className="chips">{ideas.data?.map(s => <button key={s} onClick={() => ask(s)} disabled={!!sent}>{s}</button>)}</div>
         <form className="row" style={{ flexWrap: "nowrap" }} onSubmit={e => { e.preventDefault(); ask(text); }}>
           <input value={text} onChange={e => setText(e.target.value)} placeholder="سؤالت را بنویس" aria-label="سؤال" maxLength={1000} />
           <button className="btn" disabled={!!sent || text.trim().length < 2}>بپرس</button>

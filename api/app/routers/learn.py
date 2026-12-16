@@ -75,6 +75,18 @@ def history(course_id: int, db: Session = Depends(get_db), user: User = Depends(
             "messages": [{"role": m.role, "text": m.text, "grounded": m.grounded} for m in reversed(rows)]}
 
 
+@router.get("/tutor/suggestions")
+def suggest(course_id: int, topic_id: int | None = None, question_id: int | None = None,
+            db: Session = Depends(get_db), user: User = Depends(current_user)):
+    question = db.get(Question, question_id) if question_id else None
+    if question and question.status != "approved":
+        question = None
+    topic = db.get(Topic, topic_id) if topic_id else None
+    if topic and topic.course_id != course_id:
+        topic = None
+    return tutor.suggestions(topic, question)
+
+
 @router.post("/tutor/ask")
 def ask(body: Ask, db: Session = Depends(get_db), user: User = Depends(current_user)):
     question = db.get(Question, body.question_id) if body.question_id else None

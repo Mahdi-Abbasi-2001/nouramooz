@@ -72,6 +72,19 @@ def exam_in_progress(db: Session, user_id: int, kinds: tuple[str, ...] = ("mock"
     return False
 
 
+def suggestions(topic: Topic | None = None, question: Question | None = None) -> list[str]:
+    """Opening questions in a student's own words. They name a topic only when the student
+    came from one."""
+    if question:
+        return ["چرا این گزینه درسته و بقیه رد می‌شن؟",
+                "نکته تستی این سؤال چیه که یادم بمونه؟",
+                "یه تست مثل همین بده ببینم یاد گرفتم یا نه"]
+    what = f"«{topic.title}»" if topic else "این درس"
+    return [f"شب امتحانی {what} رو برام جمع‌بندی کن",
+            f"تو تست‌های {what} معمولاً کجاها تله می‌ذارن؟",
+            f"یه تست از {what} ازم بگیر ببینم بلدم یا نه"]
+
+
 def _material(db: Session, llm: LLM, course_id: int, message: str,
               topic: Topic | None, question: Question | None) -> tuple[str, set[int]]:
     """The material block, and the textbook pages it contains."""

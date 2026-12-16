@@ -117,3 +117,18 @@ def test_announcements_reach_only_class_members(client, admin, student, course):
     assert client.get("/me/announcements", headers=login(client, "09127777777")).json() == []
     assert client.post(url, headers=student, json={"text": "نه"}).status_code == 403
     assert client.delete(f"/teacher/announcements/{aid}", headers=teacher).status_code == 200
+
+
+def test_suggestions_follow_the_context_and_never_look_like_probes(client, student, course):
+    cid, tid = course
+    with SessionLocal() as db:
+        title = db.get(Topic, tid).title
+        qid = db.query(Question).filter_by(course_id=cid, status="approved").first().id
+
+    def get(extra=""):
+        return client.get(f"/tutor/suggestions?course_id={cid}{extra}", headers=student).json()
+
+    for found in (get(), get(f"&topic_id={tid}"), get(f"&question_id={qid}")):
+        assert len(set(found)) == 3 and not any(tutor.is_probe(s) for s in found)
+    assert not any(title in s for s in get())
+    assert all(title in s for s in get(f"&topic_id={tid}"))
