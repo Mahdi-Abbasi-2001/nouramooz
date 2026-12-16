@@ -12,6 +12,7 @@ RUN mkdir app && touch app/__init__.py && pip install --no-cache-dir --default-t
 COPY api/ .
 ADD web.tar.gz /app/web/
 COPY single/ /app/single/
+COPY bot/bot.py /app/bot/bot.py
 ENV DATABASE_URL=sqlite:////data/nouramooz.db UPLOAD_DIR=/data/uploads JOBS_INLINE=true
 EXPOSE 8080
 CMD ["bash", "/app/single/start.sh"]

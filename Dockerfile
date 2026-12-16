@@ -21,6 +21,7 @@ COPY --from=web /web/.next/standalone /app/web
 COPY --from=web /web/.next/static /app/web/.next/static
 COPY --from=web /web/public /app/web/public
 COPY infra/single/ /app/single/
+COPY bot/bot.py /app/bot/bot.py
 ENV DATABASE_URL=sqlite:////data/nouramooz.db UPLOAD_DIR=/data/uploads JOBS_INLINE=true
 EXPOSE 8080
 CMD ["bash", "/app/single/start.sh"]

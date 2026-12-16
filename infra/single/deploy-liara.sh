@@ -17,6 +17,7 @@ tar -czf "$out/web.tar.gz" -C "$pack" .
 rm -rf "$pack"
 
 git -C "$root" archive HEAD api | tar -x -C "$out"
+git -C "$root" archive HEAD bot/bot.py | tar -x -C "$out"
 cp -r "$root/infra/single" "$out/single"
 cp "$root/infra/single/Dockerfile.prebuilt" "$out/Dockerfile"
 cp "$root/liara.json" "$out/"

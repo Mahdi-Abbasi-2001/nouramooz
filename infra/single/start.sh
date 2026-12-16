@@ -19,6 +19,11 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 &
 (cd /app/web && HOSTNAME=127.0.0.1 PORT=3000 exec node server.js) &
 caddy run --config /app/single/Caddyfile --adapter caddyfile &
 
+# The Bale bot runs only when a token is set. It restarts by itself, so trouble with Bale never takes the site down.
+if [ -n "${BALE_BOT_TOKEN:-}" ]; then
+  (while true; do python -u /app/bot/bot.py || true; sleep 30; done) &
+fi
+
 wait -n
 echo "a part of the app stopped; restarting" >&2
 exit 1
