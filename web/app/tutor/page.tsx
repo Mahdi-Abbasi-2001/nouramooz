@@ -45,12 +45,14 @@ export default function Tutor() {
     setSent(null);
   }
   return (
-    <main className="narrow">
-      <div className="stack">
+    <main className="tutor">
+      <div className="tutor-grid">
+        <div className="tutor-head stack">
         <h1>استاد هوشمند</h1>
         <select aria-label="درس" value={current} onChange={e => { setCourse(Number(e.target.value)); setCtx({}); }}>
           {courses.data.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
         {about.question && <span className="pill">درباره سؤالی که انتخاب کردی</span>}
+        </div>
         <div className="chat" aria-live="polite">
           {past.data?.messages.length === 0 && !sent && <p className="muted">هر چیزی از این درس را که نفهمیده‌ای بپرس. جواب‌ها ممکن است خطا داشته باشند.</p>}
           {past.data?.messages.map((m: any, i: number) => (
@@ -60,13 +62,15 @@ export default function Tutor() {
           {sent && <><div className="bubble student"><bdi>{sent}</bdi></div><div className="bubble tutor muted">در حال فکر کردن…</div></>}
           <div ref={end} />
         </div>
-        {msg && <p className="error" role="alert">{msg}</p>}
         <div className="chips">{ideas.data?.map(s => <button key={s} onClick={() => ask(s)} disabled={!!sent}>{s}</button>)}</div>
+        <div className="tutor-ask stack">
+        {msg && <p className="error" role="alert">{msg}</p>}
         <form className="row" style={{ flexWrap: "nowrap" }} onSubmit={e => { e.preventDefault(); ask(text); }}>
           <input value={text} onChange={e => setText(e.target.value)} placeholder="سؤالت را بنویس" aria-label="سؤال" maxLength={1000} />
           <button className="btn" disabled={!!sent || text.trim().length < 2}>بپرس</button>
         </form>
-        {past.data && <span className="muted">{fa(past.data.left_today)} پرسش دیگر برای امروز</span>}
+        </div>
+        {past.data && <span className="muted tutor-left">{fa(past.data.left_today)} پرسش دیگر برای امروز</span>}
       </div>
     </main>
   );

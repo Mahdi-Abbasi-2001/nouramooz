@@ -109,6 +109,22 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .bubble { max-width: 88%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; }
 .bubble.student { align-self: flex-start; background: var(--accent); color: var(--on); }
 .bubble.tutor { align-self: flex-end; background: var(--surface); border: 1px solid var(--line); }
+/* tutor: one column on a phone; on a wide screen a side panel and a chat that fills the window */
+.tutor { max-width: 480px; }
+.tutor-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "chat" "ideas" "ask" "left"; }
+.tutor-head { grid-area: head; } .tutor-grid .chat { grid-area: chat; } .tutor-grid .chips { grid-area: ideas; align-content: start; }
+.tutor-ask { grid-area: ask; } .tutor-left { grid-area: left; }
+@media (min-width: 880px) {
+  .tutor { max-width: 1080px; padding-bottom: 24px; }
+  .tutor-grid { column-gap: 24px; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "head chat" "ideas chat" "left chat" ". ask"; height: calc(100dvh - 130px); min-height: 460px; }
+  .tutor-grid .chat { max-height: none; min-height: 0; gap: 12px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+  .tutor-grid .chips { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tutor-grid .chips button { text-align: right; border-radius: 14px; padding: 9px 14px; font-size: 14px; }
+  .tutor-grid .bubble { max-width: 75%; }
+  .tutor-grid .bubble.tutor { background: var(--bg); }
+  .tutor-left { align-self: start; }
+}
 ul { margin: 0; padding-inline-start: 20px; }
 
 /* Accessibility and display settings */
