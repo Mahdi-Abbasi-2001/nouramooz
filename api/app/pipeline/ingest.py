@@ -2,7 +2,7 @@
 import io
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pymupdf
@@ -66,15 +66,40 @@ class Exam:
     key: list[int | None] | None = None
     code: str | None = None
     term: str = ""
+    dates: dict[int, str] = field(default_factory=dict)  # page number -> term printed on it
 
 
-def split_exams(paths: list[Path]) -> list[Exam]:
+SEASON = {9: 1, 10: 1, 11: 1, 12: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3}
+
+
+def term_of_date(year: int, month: int) -> str:
+    """Term of an exam sat on this Jalali date, e.g. (1405, 6) -> "14043": the academic year
+    starts in autumn, and summer and spring exams belong to the year before."""
+    return f"{year if month >= 9 else year - 1}{SEASON[month]}"
+
+
+def page_terms(file_path: str) -> dict[int, str]:
+    """Booklets without cover pages print the exam date on every page, readable in the PDF's text."""
+    if not file_path.lower().endswith(".pdf"):
+        return {}
+    found, last = {}, ""
+    for n, page in enumerate(pymupdf.open(file_path), start=1):
+        m = re.search(r"\b(1[34]\d\d)/(0[1-9]|1[0-2])/\d\d\b", page.get_text())
+        if m:
+            last = term_of_date(int(m.group(1)), int(m.group(2)))
+        if last:  # a key page carries no date of its own
+            found[n] = last
+    return found
+
+
+def split_exams(paths: list[Path], dates: dict[int, str] | None = None) -> list[Exam]:
     """PNU booklets have a cover before each exam and an answer-key table after it. Either one ends
     the previous exam, so an exam with a missing key doesn't run into the next. A plain file is a
     single exam."""
     exams: list[Exam] = []
     pending: list[tuple[int, Path]] = []
     cover_term = ""
+    key_page = 0  # the last page that was (part of) an answer key
     for n, path in enumerate(paths, start=1):
         with Image.open(path) as img:
             if layout.is_cover_page(img):
@@ -82,16 +107,72 @@ def split_exams(paths: list[Path]) -> list[Exam]:
                     exams.append(Exam(pending, term=cover_term))
                 pending, cover_term = [], answer_key.read_term(img)
                 continue
+            # a narrow key table can run on to the next page
+            if exams and exams[-1].key is not None and key_page == n - 1 and answer_key.narrow_table(img):
+                exams[-1].key += answer_key.read_key(img)
+                key_page = n
+                continue
             if not answer_key.is_key_page(img):
+                # a new printed date is a new exam, even when the one before has no key
+                if pending and dates and n in dates and dates.get(pending[-1][0], dates[n]) != dates[n]:
+                    exams.append(Exam(pending, term=cover_term))
+                    pending = []
                 pending.append((n, path))
                 continue
             header = answer_key.read_header(img)
             code, term = header or (None, cover_term)
             exams.append(Exam(pending, answer_key.read_key(img), code, term))
+            key_page = n
         pending, cover_term = [], ""
     if pending:
         exams.append(Exam(pending, term=cover_term))
+    for exam in exams:
+        exam.dates = dates or {}
+        exam.term = exam.term or next((dates[n] for n, _ in exam.pages if n in (dates or {})), "")
     return exams
+
+
+_WRITTEN_TITLE = re.compile(r"تشر[یيب]ح")
+
+
+def _written_title(img: Image.Image, ocr: OCREngine) -> int | None:
+    """Height on the page where a centred "written questions" title starts, if there is one."""
+    w = img.width
+    for top, bottom, left, right in layout.text_lines(img):
+        if left > 0.35 * w and right < 0.65 * w:
+            buf = io.BytesIO()
+            img.crop((left - 20, top - 10, right + 20, bottom + 10)).convert("RGB").save(buf, "PNG")
+            if _WRITTEN_TITLE.search(ocr.read(buf.getvalue())):
+                return top
+    return None
+
+
+def drop_written_part(exam: Exam, ocr: OCREngine) -> None:
+    """Written (تشریحی) questions and their worked answers come under their own title and have no
+    answer in the key. Everything from that title on is left out, up to where the printed exam date
+    changes (answers of one exam can be printed just before the next one starts)."""
+    kept: list[tuple[int, Path]] = []
+    skipping: str | None = None  # date of the written part we are inside
+    for n, path in exam.pages:
+        date = exam.dates.get(n, "")
+        if skipping is not None and date == skipping:
+            continue
+        skipping = None
+        with Image.open(path) as img:
+            title = _written_title(img, ocr)
+            if title is None:
+                kept.append((n, path))
+                continue
+            skipping = date
+            above = [line for line in layout.text_lines(img) if line[1] < title]
+            if len(above) > 3:  # questions share the page: blank out what follows the title
+                trimmed = img.convert("RGB")
+                trimmed.paste((255, 255, 255), (int(0.065 * img.width), title - 8,
+                                                int(0.937 * img.width), int(0.91 * img.height)))
+                out = path.with_name(f"{path.stem}_mc.png")
+                trimmed.save(out)
+                kept.append((n, out))
+    exam.pages = kept
 
 
 QUESTIONS_PER_CALL = 10
@@ -111,6 +192,8 @@ def read_blocks(exam: Exam, ocr: OCREngine) -> list[Block]:
     """Cut each question out of its page and OCR it alone. Empty when the layout isn't recognised."""
     images = [Image.open(path).convert("RGB") for _, path in exam.pages]
     boxes = layout.question_boxes(images)
+    if boxes and exam.key is not None and len(exam.key) == len(boxes) + 1 and exam.key[0] is None:
+        exam.key = exam.key[1:]  # the table's heading was read as a row
     if exam.key is not None and len(boxes) == len(exam.key) + 1 and len(boxes) % 10 == 0:
         exam.key.append(None)  # the last key row is cut off in the file: leave that answer blank
     expected = len(exam.key) if exam.key is not None else None
@@ -243,6 +326,7 @@ def _ingest_exam(db: Session, paper_id: int, exam: Exam, llm: LLM, ocr: OCREngin
             return 0, len(exam.key)
     db.commit()
 
+    drop_written_part(exam, ocr)
     blocks = read_blocks(exam, ocr) if exam.pages else []
     texts: list[tuple[int, Path, str]] = []
     for n, path in exam.pages:
@@ -320,7 +404,7 @@ def process_paper(db: Session, paper_id: int, llm: LLM | None = None,
     db.commit()
     try:
         out_dir = Path(get_settings().upload_dir) / "pages" / str(paper.id)
-        exams = split_exams(render_pages(paper.file_path, out_dir))
+        exams = split_exams(render_pages(paper.file_path, out_dir), page_terms(paper.file_path))
     except Exception as e:  # keep the paper visible to admins with the reason
         return _fail(db, paper_id, e)
 
